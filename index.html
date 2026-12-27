@@ -7,6 +7,10 @@
 <title>PROJECT VELOCITY</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:#07090f;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif}
@@ -48,7 +52,21 @@ label{display:block;font-size:13px;opacity:.8;margin-top:10px}
 #touch{position:fixed;inset:0;z-index:3;pointer-events:none}
 .t{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(10,20,35,.38);border:2px solid rgba(255,255,255,.45);font:800 13px system-ui;width:var(--s);height:var(--s)}
 .t.on{background:rgba(25,227,255,.55);transform:scale(.95)}
-#touch{--u:min(19vmin,96px);--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right))}
+.t{opacity:var(--op)}
+#tw{--s:calc(var(--u)*2.1);left:var(--l);bottom:14px;border:calc(var(--u)*.13) solid rgba(255,255,255,.55);display:none}
+#tw::before{content:'';position:absolute;left:0;right:0;top:45%;height:10%;background:rgba(255,255,255,.45)}
+#tw::after{content:'';position:absolute;top:0;left:47%;width:6%;height:12%;background:#19e3ff}
+#touch.wheelmode #tw{display:flex}#touch.wheelmode #tl,#touch.wheelmode #tr{display:none}
+#touch.edit{z-index:6}#touch.edit .t{border-style:dashed;cursor:move;background:rgba(25,227,255,.25)}
+#editbar{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:7;background:#07090fee;border:1px solid #ffffff33;border-radius:10px;padding:10px 14px;text-align:center;font-size:13px}
+#editbar .row{justify-content:center;margin:8px 0 0}#editbar button{min-height:40px;padding:8px 16px;font-size:14px}
+.grid h3{grid-column:1/-1;font:italic 800 14px system-ui;color:#19e3ff;text-transform:uppercase;letter-spacing:1px;margin-top:6px}
+@media (max-width:760px) and (orientation:landscape){
+ #info{left:calc(26vmin + max(8px,env(safe-area-inset-left)) + 8px);transform:none;text-align:left;font-size:12px}
+ #info .big{font-size:15px}
+ .s{--s:40px}#tc{right:calc(var(--r) + 48px)}#tz{right:calc(var(--r) + 96px)}}
+@media (max-height:380px){button.b{padding:8px 10px;min-height:44px;font-size:14px}h1{font-size:24px}.sub{margin:4px 0 8px}}
+#touch{--k:1;--op:1;--u:calc(min(19vmin,96px)*var(--k));--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right))}
 #tl{--s:calc(var(--u)*1.15);left:var(--l);bottom:18px;font-size:30px}
 #tr{--s:calc(var(--u)*1.15);left:calc(var(--l) + var(--u)*1.15 + 14px);bottom:18px;font-size:30px}
 #tg{--s:calc(var(--u)*1.2);right:var(--r);bottom:18px;border-color:#3f8}
@@ -75,11 +93,13 @@ label{display:block;font-size:13px;opacity:.8;margin-top:10px}
   <div id="fps"></div>
 </div>
 <div id="touch" class="hide">
+  <div class="t" id="tw"></div>
   <div class="t" id="tl" data-k="left">◀</div><div class="t" id="tr" data-k="right">▶</div>
   <div class="t" id="tg" data-k="gas">GAS</div><div class="t" id="tb" data-k="brake">BRAKE<br>REV</div>
   <div class="t" id="tn" data-k="nitro">NITRO</div><div class="t" id="th" data-k="hand">DRIFT</div>
   <div class="t s" id="tp" data-a="pause">❚❚</div><div class="t s" id="tc" data-a="cam">📷</div><div class="t s" id="tz" data-a="reset">↺</div>
 </div>
+<div id="editbar" class="hide">Drag any control to move it<div class="row"><button class="b" id="ereset">Reset</button><button class="b go" id="edone">Done</button></div></div>
 <div id="menu" class="hide"></div>
 <div id="rot" class="hide"><span>📱</span><h2>Rotate your phone</h2><p>Racing works best in landscape.</p><button class="b" id="rotq">Quit to menu</button></div>
 <div id="load"><h1>PROJECT <b>VELOCITY</b></h1><p id="loadt">Loading engine…</p></div>
@@ -100,7 +120,8 @@ const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 /* ---------- save ---------- */
 const KEY='pv_save_v1';
 const DEF={credits:1500,xp:0,car:0,owned:[0],up:{},paint:{},stars:{},best:{},career:0,done:0,
- set:{preset:isTouch?1:2,scale:100,fps:true,sound:true,music:true,tilt:false,invert:false,time:0,rain:false,sens:100,camDist:100,camSpeed:100,shake:true}};
+ set:{preset:isTouch?1:2,scale:100,fps:true,sound:true,music:true,tilt:false,invert:false,time:0,rain:false,sens:100,camDist:100,camSpeed:100,shake:true,steerMode:0,btnSize:100,btnAlpha:100,vibrate:true,autoRes:true,layout:{}}};
+const CTL=['tw','tl','tr','tg','tb','tn','th','tp','tc','tz'];
 let save=JSON.parse(JSON.stringify(DEF));
 const num=(v,d,a,b)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
@@ -114,6 +135,8 @@ function cleanSave(raw){const s=obj(raw),d=JSON.parse(JSON.stringify(DEF)),t=obj
  for(const k in d.set)if(typeof t[k]===typeof d.set[k])d.set[k]=t[k];
  const q=d.set;q.preset=Math.round(num(q.preset,1,0,2));q.scale=num(q.scale,100,55,100);q.time=Math.round(num(q.time,0,0,2));
  q.sens=num(q.sens,100,60,140);q.camDist=num(q.camDist,100,80,140);q.camSpeed=num(q.camSpeed,100,60,160);
+ q.steerMode=Math.round(num(q.steerMode,0,0,1));q.btnSize=num(q.btnSize,100,70,130);q.btnAlpha=num(q.btnAlpha,100,40,100);
+ q.layout={};for(const id of CTL){const p=obj(t.layout)[id];if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))q.layout[id]=[num(p[0],.5,0,1),num(p[1],.5,0,1)]}
  return d}
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)save=cleanSave(s)}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
@@ -146,7 +169,7 @@ const CAREER=['trial','circuit','drift','speed','street','stunt','police','circu
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!isTouch,powerPreference:'high-performance'})}
 catch(e){bootFail('This browser could not start 3D graphics (WebGL). Close other tabs or try Chrome.');throw e}
-const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(65,1,.5,1000);
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(65,1,1,1000);
 const hemi=new THREE.HemisphereLight(0xcfe8ff,0x55524a,.85), sun=new THREE.DirectionalLight(0xfff0d8,.8);
 sun.position.set(60,90,30);scene.add(hemi,sun,sun.target);
 sun.shadow.camera.left=sun.shadow.camera.bottom=-35;sun.shadow.camera.right=sun.shadow.camera.top=35;sun.shadow.camera.far=250;
@@ -193,7 +216,7 @@ function ribbon(pts,off,width,y,color,closed,dash,surface){const v=[],uv=[],idx=
  for(let i=0;i<v.length/6-1;i++){if(dash&&i%4>1)continue;const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  const m=new THREE.Mesh(g,surface?roadDry:mat(color,{side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);if(surface)roadMeshes.push(m);return m}
-for(const o of[-HW-1,HW+1])ribbon(path,o,2,.04,0x77736a,true); /* gravel shoulders */
+for(const o of[-HW-1,HW+1])ribbon(path,o,2,.03,0x77736a,true); /* gravel shoulders */
 ribbon(path,0,HW*2,.06,0,true,false,true);
 for(const o of[-.28,.28])ribbon(path,o,.2,.09,0xffd23f,true);
 for(const o of[-HW/2,HW/2])ribbon(path,o,.18,.09,0xd8d8d8,true,true);
@@ -355,6 +378,9 @@ function paintEnv(top,hor,night){envFaces.forEach((cv,i)=>{const x=cv.getContext
   else{const g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,css(top));g.addColorStop(.48,css(hor));g.addColorStop(.52,'#3a3d44');g.addColorStop(1,'#16181c');x.fillStyle=g;x.fillRect(0,0,64,64);
    for(let k=0;k<(night?9:3);k++){x.fillStyle=night?(k%2?'#ffd98a':'#7fd0ff'):'rgba(255,255,255,.8)';x.fillRect((k*23+i*11)%58,night?22+(k*7)%10:12+k*6,night?3:14,night?5:3)}}});envMap.needsUpdate=true}
 
+/* scenery never moves, so skip rebuilding its transforms every frame */
+scene.children.forEach(o=>{if(o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false}});
+
 /* ---------- car models ---------- */
 /* one side profile per car: [lower body, glasshouse] as [length, height] points */
 const PROFILES=[
@@ -421,7 +447,7 @@ function buildCar(c,color,police){
  const tail=new THREE.MeshBasicMaterial({color:0x9a1010});
  const add=(geo,m,x,y,z,p)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);(p||body).add(o);return o};
  const G=carGeometry(c);
- for(const [g,m,shadow] of[[G.paint,paint,1],[G.glass,glassMat,1],[G.dark,darkMat,1],[G.head,headMat],[G.tail,tail],[G.chrome,chromeMat]])add(g,m).castShadow=!!shadow;
+ const parts=[[G.paint,paint,1],[G.glass,glassMat,1],[G.dark,darkMat,1],[G.head,headMat],[G.tail,tail],[G.chrome,chromeMat]].map(([g,m,shadow])=>{const o=add(g,m);o.castShadow=!!shadow;return o});
  const wheels=[],front=[];
  for(const [x,z] of[[-1,1.45],[1,1.45],[-1,-1.45],[1,-1.45]]){const pivot=new THREE.Group(),spin=new THREE.Group();pivot.position.set(x*(c.w/2-.06),.43,z);pivot.add(spin);add(wheelGeo,wheelMat,0,0,0,spin).castShadow=true;root.add(pivot);wheels.push(spin);if(z>0)front.push(pivot)}
  const ex=c.prof===2?.18:.55;
@@ -431,9 +457,9 @@ function buildCar(c,color,police){
  let braking=false;const setBrake=on=>{if(on===braking)return;braking=on;tail.color.set(on?0xff3525:0x9a1010);glow.forEach(o=>o.visible=on)};
  let lights=null;if(police){for(const s of[-1,1])add(box(.04,.36,1.3,s*(c.w/2+.015),.68,-.1),whiteMat);add(box(1.1,.07,.34,0,c.prof===1?1.46:1.42,-.5),darkMat);
   lights=[add(box(.46,.17,.3),new THREE.MeshBasicMaterial({color:0xff0000}),-.3,1.54,-.5),add(box(.46,.17,.3),new THREE.MeshBasicMaterial({color:0x0044ff}),.3,1.54,-.5)]}
- add(beamGeo,beamMat,0,.14,0,root);
+ const beam=add(beamGeo,beamMat,0,.14,0,root);
  const blob=new THREE.Mesh(new THREE.PlaneGeometry(c.w*1.55,5.8),blobMat);blob.rotation.x=-Math.PI/2;blob.position.y=.12;root.add(blob);
- scene.add(root);return{root,body,wheels,front,flames,lights,blob,paint,tail,glow,setBrake}}
+ scene.add(root);return{root,body,wheels,front,flames,lights,blob,paint,tail,glow,setBrake,beam,trim:[parts[2],parts[5]],lamps:[parts[3],parts[4]]}}
 
 /* ---------- particles ---------- */
 const puffTex=canvasTex(32,32,c=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,32,32)});
@@ -463,10 +489,19 @@ rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3).setUsage(TH
 const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xbcd4ff,transparent:true,opacity:.45,depthWrite:false}));rain.frustumCulled=false;scene.add(rain);
 
 /* ---------- settings ---------- */
+/* adaptive resolution: watch the frame rate in 2 s windows, drop quickly and recover slowly */
+let dyn=1,dynMax=1,dynT=0,dynN=0,dynGood=0,dynWait=1,dynRose=false,dynTold=false;
+function dynReset(){dyn=dynMax=1;dynT=dynN=dynGood=0;dynWait=1;dynRose=false}
+function dynTick(dt){if(!S.autoRes||dt>=.1&&!dynN)return;dynT+=dt;dynN++;if(dynT<2)return;
+ const fps=dynN/dynT,target=PRE[S.preset].fps;dynT=dynN=0;if(dynWait){dynWait--;return}
+ if(fps<target*.85){dynGood=0;if(dyn>.61){if(dynRose)dynMax=dyn-.1;dyn=Math.max(.6,dyn-(fps<target*.6?.2:.1));resize()}
+   else if(!dynTold&&S.preset>0&&fps<target*.7){dynTold=true;flash('TIP: TRY BATTERY SAVER GRAPHICS',2.5)}}
+ else if(fps>target*.93&&++dynGood>=4&&dyn<dynMax-.01){dynGood=0;dyn=Math.min(dynMax,dyn+.1);dynRose=true;resize();return}
+ dynRose=false}
 function resize(){const P=PRE[S.preset],w=innerWidth,h=innerHeight;
- let pr=Math.min(devicePixelRatio||1,P.pr)*S.scale/100;pr=Math.min(pr,Math.sqrt(2.1e6/(w*h)));
+ let pr=Math.min(devicePixelRatio||1,P.pr)*S.scale/100;pr=Math.min(pr,Math.sqrt(2.1e6/(w*h)));pr=Math.max(.4,pr*dyn);
  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();checkRotate()}
-function applySettings(){const P=PRE[S.preset],sh=P.shadow>0;
+function applySettings(){const P=PRE[S.preset],sh=P.shadow>0;dynReset();applyControls();
  renderer.shadowMap.enabled=sh;sun.castShadow=sh;if(sh)sun.shadow.mapSize.set(P.shadow,P.shadow);
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
  cam.far=Math.max(P.far+600,1500);
@@ -516,15 +551,42 @@ function audioTick(dt){if(!AC||!snd)return;const t=AC.currentTime,set=(p,v)=>p.s
 const input={left:0,right:0,gas:0,brake:0,nitro:0,hand:0},keys={},touches=new Map();
 let tiltBase=null,tilt=0;
 const KMAP={KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'hand',ShiftLeft:'nitro',ShiftRight:'nitro'};
-addEventListener('keydown',e=>{initAudio();if(KMAP[e.code]){keys[KMAP[e.code]]=1;e.preventDefault()}if(e.repeat)return;if(e.code==='Escape')state==='drive'?pause():state==='paused'&&resume();if(state==='drive'){if(e.code==='KeyC')action('cam');if(e.code==='KeyR')action('reset')}});
+addEventListener('keydown',e=>{initAudio();if(KMAP[e.code]){keys[KMAP[e.code]]=1;e.preventDefault()}if(e.repeat)return;if(e.code==='Escape')state==='drive'?pause():state==='paused'?resume():doneEditor();if(state==='drive'){if(e.code==='KeyC')action('cam');if(e.code==='KeyR')action('reset')}});
 addEventListener('keyup',e=>{if(KMAP[e.code])keys[KMAP[e.code]]=0});
 const btnAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.t'):null};
-function syncTouch(){const held=new Set([...touches.values()]);document.querySelectorAll('.t[data-k]').forEach(b=>b.classList.toggle('on',held.has(b.dataset.k)))}
-$('touch').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();const b=btnAt(e.clientX,e.clientY);if(!b)return;if(b.dataset.a){action(b.dataset.a);return}touches.set(e.pointerId,b.dataset.k);syncTouch()});
-addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;const b=btnAt(e.clientX,e.clientY);if(b&&b.dataset.k){touches.set(e.pointerId,b.dataset.k);syncTouch()}});
-for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(touches.delete(e.pointerId))syncTouch()});
-function clearInput(){touches.clear();for(const k in keys)keys[k]=0;syncTouch()}
-function readInput(){const held=new Set([...touches.values()]);for(const k in input)input[k]=keys[k]||held.has(k)?1:0}
+function syncTouch(){const held=new Set([...touches.values()].map(t=>t.k));document.querySelectorAll('.t[data-k]').forEach(b=>b.classList.toggle('on',held.has(b.dataset.k)))}
+/* the button under a finger, with a little forgiveness around the edge */
+function hitBtn(x,y){let best=null,bd=1.15;for(const id of CTL){const el=$(id),r=el.getBoundingClientRect();if(!r.width)continue;const d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)/(r.width/2);if(d<bd){bd=d;best=el}}return best}
+let wheelId=null,wheelVal=0,drag=null;
+function turnWheel(x){const r=$('tw').getBoundingClientRect(),d=clamp((x-r.left-r.width/2)/(r.width*.4),-1,1);wheelVal=Math.abs(d)<.06?0:-d;$('tw').style.transform='rotate('+(d*100|0)+'deg)'}
+function dropWheel(){wheelId=null;wheelVal=0;$('tw').style.transform=''}
+$('touch').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();const b=hitBtn(e.clientX,e.clientY);if(!b)return;
+ if(state==='edit'){const r=b.getBoundingClientRect();drag={id:e.pointerId,el:b.id,dx:e.clientX-r.left-r.width/2,dy:e.clientY-r.top-r.height/2};return}
+ if(b.dataset.a){action(b.dataset.a);return}
+ if(b.id==='tw'){wheelId=e.pointerId;turnWheel(e.clientX);return}
+ touches.set(e.pointerId,{k:b.dataset.k,el:b});syncTouch()});
+addEventListener('pointermove',e=>{
+ if(drag&&e.pointerId===drag.id){S.layout[drag.el]=[clamp((e.clientX-drag.dx)/innerWidth,0,1),clamp((e.clientY-drag.dy)/innerHeight,0,1)];applyControls();return}
+ if(e.pointerId===wheelId){turnWheel(e.clientX);return}
+ const t=touches.get(e.pointerId);if(!t)return;const b=hitBtn(e.clientX,e.clientY);
+ /* sliding onto another button switches to it; sliding well away lets go */
+ if(b&&b.dataset.k){t.k=b.dataset.k;t.el=b}else{const r=t.el.getBoundingClientRect(),d=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);t.k=d<r.width*.9?t.el.dataset.k:''}syncTouch()});
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(drag&&e.pointerId===drag.id){drag=null;persist()}if(e.pointerId===wheelId)dropWheel();if(touches.delete(e.pointerId))syncTouch()});
+function clearInput(){touches.clear();dropWheel();for(const k in keys)keys[k]=0;syncTouch()}
+function readInput(){const held=new Set([...touches.values()].map(t=>t.k));for(const k in input)input[k]=keys[k]||held.has(k)?1:0}
+function applyControls(){const T=$('touch');T.style.setProperty('--k',S.btnSize/100);T.style.setProperty('--op',S.btnAlpha/100);T.classList.toggle('wheelmode',S.steerMode===1);
+ for(const id of CTL){const st=$(id).style,p=S.layout[id];
+  if(p){st.left=`clamp(0px, calc(${p[0]*100}% - var(--s) / 2), calc(100% - var(--s)))`;st.top=`clamp(0px, calc(${p[1]*100}% - var(--s) / 2), calc(100% - var(--s)))`;st.right=st.bottom='auto'}
+  else st.left=st.top=st.right=st.bottom=''}}
+function buzz(ms){if(S.vibrate&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(ms|0)}
+
+/* drag-to-arrange screen for the touch controls */
+let editBack=null,editFrom='menu';
+function openEditor(back){if(portraitBlocked()){overlay('<h2>Turn your phone sideways</h2><p class="sub">Controls are arranged in landscape.</p>',[['Back',back,'go']]);return}
+ editBack=back;editFrom=state;state='edit';clearInput();$('menu').classList.add('hide');$('cockpit').classList.add('hide');$('hud').classList.remove('hide');$('touch').classList.remove('hide');$('touch').classList.add('edit');$('editbar').classList.remove('hide')}
+function closeEditor(){drag=null;$('touch').classList.remove('edit');$('touch').classList.add('hide');$('editbar').classList.add('hide')}
+function doneEditor(){if(state!=='edit')return;closeEditor();state=editFrom;persist();editBack()}
+$('edone').onclick=doneEditor;$('ereset').onclick=()=>{S.layout={};applyControls();persist()};
 document.addEventListener('touchmove',e=>{if(!e.target.closest('#menu')||e.touches.length>1)e.preventDefault()},{passive:false});
 for(const ev of['gesturestart','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 addEventListener('pointerdown',initAudio);addEventListener('click',initAudio);
@@ -554,11 +616,11 @@ function start(m,ci){
  if(m==='police'){for(let i=0;i<2;i++){const q=at(s0-25-i*14,i?4:-4);cops.push({m:buildCar(CARS[1],0x16181d,true),x:q.x,z:q.z,h:q.h,v:0,s:s0-25-i*14})}}
  cpGate.visible=false;if(R.cps.length&&m!=='speed')placeGate(cpGate,R.cps[0]);
  [...rivals,...traffic].forEach(a=>moveRail(a,0));cops.forEach(syncCop);syncPlayer(0);
- state='drive';tiltBase=null;tilt=0;clearInput();$('menu').classList.add('hide');$('hud').classList.remove('hide');$('msg').textContent='';if(isTouch)$('touch').classList.remove('hide');
+ state='drive';tiltBase=null;tilt=0;dynT=dynN=0;dynWait=1;clearInput();$('menu').classList.add('hide');$('hud').classList.remove('hide');$('msg').textContent='';delete shown.msgtext;if(isTouch)$('touch').classList.remove('hide');
  snapCam();goFull();checkRotate()}
 function askTilt(done){const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)D.requestPermission().then(x=>done&&done(x==='granted')).catch(()=>done&&done(false));else done&&done(!!D)}
 function goFull(){if(!isTouch)return;const el=document.documentElement;try{const p=el.requestFullscreen&&!document.fullscreenElement?el.requestFullscreen():null;const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};p?p.then(lock).catch(()=>{}):lock()}catch(e){}}
-function checkRotate(){const need=isTouch&&innerHeight>innerWidth&&(state==='drive'||state==='paused');$('rot').classList.toggle('hide',!need);if(need)clearInput()}
+function checkRotate(){const need=isTouch&&innerHeight>innerWidth&&(state==='drive'||state==='paused'||state==='edit');$('rot').classList.toggle('hide',!need);if(need)clearInput()}
 const portraitBlocked=()=>isTouch&&innerHeight>innerWidth;
 
 function flash(t,d){R.msg=t;R.msgT=d||1.2}
@@ -571,7 +633,7 @@ function syncCop(c){c.m.root.position.set(c.x,0,c.z);c.m.root.rotation.y=c.h}
 function impact(v,x,z){if(v<4)return;const P=P1;thud(v);P.shake=Math.min(1,v/30);P.hv-=v*.012;R.combo=0;
  for(let i=0;i<Math.min(8,v/3);i++)spark(x,P.y+.5,z);
  crashFlash(x,P.y+.6,z,v);for(let i=0;i<Math.min(4,v/6);i++)puff(x,P.y+.5,z,0x8a8a90,.9,.5,.6);
- if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate(Math.min(60,v*3|0))}
+ buzz(Math.min(60,v*3))}
 /* the player is two circles (nose and tail), so off-centre hits turn the car */
 function hit(o,hard,other){const P=P1;if(P.y>2)return false;let touched=false;
  for(const end of[1.25,-1.25]){const px=P.x+Math.sin(P.h)*end,pz=P.z+Math.cos(P.h)*end;let nx,nz,pen;
@@ -595,9 +657,10 @@ function physics(dt){
  let v=P.vx*fx+P.vz*fz,lat=-P.vx*fz+P.vz*fx;
  const go=R.count<=0&&!R.done, gas=go&&input.gas, br=go&&input.brake, hand=go&&input.hand;
  /* steering: buttons ramp in, release quickly; tilt is analogue */
- let target=go?input.left-input.right:0;if(go&&S.tilt&&!target)target=tilt;
- target=clamp(target*(S.tilt&&!input.left&&!input.right?S.sens/100:1),-1,1);
- const rate=(target&&target*P.steer>=0?4.5:11)*S.sens/100;
+ let target=go?input.left-input.right:0;const analog=go&&!target&&(wheelId!==null||S.tilt);
+ if(analog)target=(wheelId!==null?wheelVal:tilt)*S.sens/100;target=clamp(target,-1,1);
+ /* buttons ramp in; a wheel or tilt already is gradual, so follow it closely */
+ const rate=(analog?9:target&&target*P.steer>=0?4.5:11)*S.sens/100;
  P.steer+=clamp(target-P.steer,-rate*dt,rate*dt);
  P.throttle+=clamp((gas?1:0)-P.throttle,-10*dt,6*dt);
  const air=P.y>.25, off=roadDist(P.x,P.z)>HW+.5, wet=S.rain?.75:1;
@@ -636,7 +699,7 @@ function physics(dt){
  P.x+=P.vx*dt;P.z+=P.vz*dt;P.slip=Math.abs(lat);
  /* vertical */
  const gh=groundH(P.x,P.z,P.y);
- if(P.y<=gh+.02&&P.vy<=(gh-P.y)/dt+.5){const nvy=Math.max(0,(gh-P.y)/dt);if(P.air>.45){const pts=Math.round(P.air*600);thud(12);P.hv-=2.2;P.shake=.5;flash('BIG AIR +'+pts);if(mode==='stunt')R.score+=pts;R.earn+=Math.round(pts/20)}P.y=gh;P.vy=Math.min(nvy,14);P.air=0}
+ if(P.y<=gh+.02&&P.vy<=(gh-P.y)/dt+.5){const nvy=Math.max(0,(gh-P.y)/dt);if(P.air>.45){const pts=Math.round(P.air*600);thud(12);P.hv-=2.2;P.shake=.5;buzz(35);flash('BIG AIR +'+pts);if(mode==='stunt')R.score+=pts;R.earn+=Math.round(pts/20)}P.y=gh;P.vy=Math.min(nvy,14);P.air=0}
  else{P.vy-=20*dt;P.y+=P.vy*dt;if(P.y<=gh){P.y=gh;P.hv+=clamp(P.vy*.12,-2,0);P.vy=0}if(P.y>.6)P.air+=dt}
  /* world collisions */
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=solids.get(cellKey(P.x+a*40,P.z+b*40));if(l)for(const o of l)if(Math.abs(o.x-P.x)<o.r+4&&Math.abs(o.z-P.z)<o.r+4)hit(o,true)}
@@ -762,18 +825,24 @@ function effects(dt){for(const k of sparks)if(k.life>0){k.life-=dt;k.vy-=20*dt;k
 function ambience(dt){sky.position.set(cam.position.x,0,cam.position.z);seaTex.offset.y=(seaTex.offset.y+dt*.12)%1;
  if(rain.visible){const n=PRE[S.preset].rain;for(let i=0;i<n;i++){const k=i*6;let y=rainPos[k+1]-30*dt;if(y<0)y+=25;rainPos[k+1]=y;rainPos[k+4]=y+.9}rainGeo.attributes.position.needsUpdate=true;rain.position.set(cam.position.x,0,cam.position.z)}}
 let lodT=0;
-function lod(){const far=PRE[S.preset].far;for(const c of chunks)c.m.visible=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<(c.detail?far*.55:far)+160}
+function lod(){const far=PRE[S.preset].far,near=S.preset?75:45;
+ /* other cars lose small parts, then disappear into the fog, as they get further away */
+ for(const a of[...rivals,...traffic,...cops]){const m=a.m,d=Math.hypot(m.root.position.x-cam.position.x,m.root.position.z-cam.position.z);
+  m.root.visible=d<far*.65;const t=d<near,l=d<near*1.8;m.trim.forEach(o=>o.visible=t);m.lamps.forEach(o=>o.visible=l);m.beam.visible=d<90}for(const c of chunks)c.m.visible=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<(c.detail?far*.55:far)+160}
 
 /* ---------- HUD ---------- */
 const mapC=$('map').getContext('2d');
 const mapBase=(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.strokeStyle='#aab';x.lineWidth=4;x.beginPath();path.forEach((p,i)=>x[i?'lineTo':'moveTo'](100-p.x*.16,100-p.z*.16));x.closePath();x.stroke();x.lineWidth=2;for(const [a,b] of CROSS){x.beginPath();x.moveTo(100-a.x*.16,100-a.z*.16);x.lineTo(100-b.x*.16,100-b.z*.16);x.stroke()}return c})();
 function dot(x,z,col,r){mapC.fillStyle=col;mapC.beginPath();mapC.arc(100-x*.16,100-z*.16,r,0,TAU);mapC.fill()}
 let hudT=0,frames=0,fpsT=0;
+const shown={};function put(id,prop,v){const k=id+prop;if(shown[k]===v)return;shown[k]=v;const el=$(id);if(prop==='text')el.textContent=v;else el.style[prop]=v}
 function hud(dt){
- $('spd').textContent=Math.round(Math.abs(P1.v||0)*3.6);$('gear').textContent='GEAR '+P1.gear+' · KM/H';
- $('rpm').style.width=(P1.rpm*100|0)+'%';$('nit').style.width=(P1.nitro*100|0)+'%';
- $('lines').style.opacity=clamp((Math.abs(P1.v||0)-50)/45+(P1.boost?.4:0),0,.7);
- R.msgT-=dt;$('msg').textContent=R.msgT>0?R.msg:'';
+ put('spd','text',''+Math.round(Math.abs(P1.v||0)*3.6));put('gear','text','GEAR '+P1.gear+' · KM/H');
+ put('rpm','width',(P1.rpm*100|0)+'%');put('nit','width',(P1.nitro*100|0)+'%');
+ /* the speed-line overlay is costly on phone screens, so battery saver skips it */
+ const lines=S.preset?Math.round(clamp((Math.abs(P1.v||0)-50)/45+(P1.boost?.4:0),0,.7)*20)/20:0;
+ put('lines','display',lines?'block':'none');put('lines','opacity',''+lines);
+ R.msgT-=dt;put('msg','text',R.msgT>0?R.msg:'');
  if((hudT-=dt)>0)return;hudT=.1;
  const L=[];if(mode!=='free')L.push(fmt(R.t));
  if(rivals.length)L.push('POS '+position()+'/4');
@@ -792,13 +861,13 @@ function hud(dt){
 /* ---------- menus ---------- */
 function overlay(html,buttons,extra){const m=$('menu');$('cockpit').classList.add('hide');m.classList.remove('hide');$('touch').classList.add('hide');$('hud').classList.add('hide');
  m.innerHTML='<div class="col">'+html+'<div class="grid"></div></div>';const g=m.querySelector('.grid');
- buttons.forEach(([label,fn,cls,sub,dis])=>{const b=document.createElement('button');b.className='b '+(cls||'');b.innerHTML=label+(sub?'<small>'+sub+'</small>':'');b.disabled=!!dis;b.onclick=()=>{initAudio();beep(520);fn()};g.appendChild(b)});
+ buttons.forEach(item=>{if(typeof item==='string'){const h=document.createElement('h3');h.textContent=item;g.appendChild(h);return}const [label,fn,cls,sub,dis]=item;const b=document.createElement('button');b.className='b '+(cls||'');b.innerHTML=label+(sub?'<small>'+sub+'</small>':'');b.disabled=!!dis;b.onclick=()=>{initAudio();beep(520);fn()};g.appendChild(b)});
  if(extra)extra(m.firstChild);m.scrollTop=0}
 const head=t=>`<h2>${t}</h2><p class="sub">Level ${level()} · ${save.xp} XP · ${save.credits} credits</p>`;
 function clearMenuCar(){if(menuCar){freeCar(menuCar);menuCar=null;menuCarKey=''}}
 function showMenuCar(i){const key=i+':'+paintOf(i);if(key!==menuCarKey){clearMenuCar();menuCar=buildCar(CARS[i],paintOf(i));menuCarKey=key}const p=at(30,0);menuCar.root.position.set(p.x,0,p.z)}
 function toMenu(){if(R&&mode==='free'&&R.earn){save.credits+=R.earn;save.xp+=R.earn;R.earn=0;persist()}
- state='menu';[P1,...rivals,...traffic,...cops].forEach(removeCar);P1=null;rivals=[];traffic=[];cops=[];cpGate.visible=false;traps.forEach(g=>g.visible=false);clearInput();checkRotate();showMenuCar(save.car)}
+ closeEditor();state='menu';[P1,...rivals,...traffic,...cops].forEach(removeCar);P1=null;rivals=[];traffic=[];cops=[];cpGate.visible=false;traps.forEach(g=>g.visible=false);clearInput();checkRotate();showMenuCar(save.car)}
 function showMain(){toMenu();const next=CAREER[save.career];
  overlay(`<h1>PROJECT <b>VELOCITY</b></h1><p class="sub">Level ${level()} · ${save.credits} credits · ${CARS[save.car].n}</p>`,[
   ['Play',()=>next?start(next,save.career):start('circuit'),'go',next?'Career: '+MODES[next].n:'Circuit Race'],
@@ -814,37 +883,50 @@ function showGarage(i){toMenu();showMenuCar(i);const c=CARS[i],st=stats(i),own=s
   btns.push(['Paint',()=>{const cols=[c.col,0xff3b30,0x111317,0x2ecc71,0xff2d95,0xf2f4f8,0x1b4dff],k=cols.indexOf(paintOf(i));save.paint[i]=cols[(k+1)%cols.length];persist();showGarage(i)},'','Change colour'])}
  btns.push(['Back',showMain]);
  overlay(head('Garage')+`<h2>${c.n}${own?'':' 🔒'}</h2><p class="sub">${c.kind}</p>`+bar('Top speed',st.top,110,Math.round(st.top*3.6)+' km/h')+bar('Acceleration',st.acc,36,st.acc.toFixed(1))+bar('Grip',st.grip,13,st.grip.toFixed(1))+bar('Handling',st.turn,2.8,st.turn.toFixed(2))+bar('Braking',st.brake,50,st.brake)+bar('Weight',st.mass,1.6,Math.round(st.mass*1200)+' kg'),btns)}
-function showSettings(back){const opt=(label,sub,fn)=>[label,()=>{fn();persist();applySettings();showSettings(back)},'',sub];
- overlay('<h2>Settings</h2>',[
+function showSettings(back,keep){const y=keep?$('menu').scrollTop:0,again=()=>showSettings(back,true);
+ const opt=(label,sub,fn)=>[label,()=>{fn();persist();applySettings();again()},'',sub];
+ /* control settings must not touch graphics, so they skip the full re-apply */
+ const ctl=(label,sub,fn)=>[label,()=>{fn();persist();applyControls();again()},'',sub];
+ const touch=isTouch?[
+  ctl('Steering',S.steerMode?'Steering wheel':'Arrow buttons',()=>S.steerMode=1-S.steerMode),
+  ctl('Button size',S.btnSize+'%',()=>S.btnSize=S.btnSize>=130?70:S.btnSize+15),
+  ctl('Button opacity',S.btnAlpha+'%',()=>S.btnAlpha=S.btnAlpha>=100?40:S.btnAlpha+20),
+  ['Arrange controls',()=>openEditor(again),'','Drag buttons where you like'],
+  navigator.vibrate?ctl('Vibration',S.vibrate?'On':'Off',()=>{S.vibrate=!S.vibrate;buzz(40)}):['Vibration',()=>{},'','Not supported on this device',true]]:[];
+ overlay('<h2>Settings</h2>',['Controls',...touch,
+  ['Tilt steering',()=>{const set=v=>{S.tilt=v;persist();again()};S.tilt?set(false):askTilt(set)},'',S.tilt?'On (buttons still work)':'Off'],
+  ctl('Tilt direction',S.invert?'Inverted':'Normal',()=>S.invert=!S.invert),
+  ctl('Steering sensitivity',S.sens+'%',()=>S.sens=S.sens>=140?60:S.sens+20),
+  'Camera',
+  ctl('Camera distance',S.camDist+'%',()=>S.camDist=S.camDist>=140?80:S.camDist+20),
+  ctl('Camera sensitivity',S.camSpeed+'%',()=>S.camSpeed=S.camSpeed>=160?60:S.camSpeed+20),
+  ctl('Impact shake',S.shake?'On':'Off',()=>S.shake=!S.shake),
+  'Graphics',
   opt('Graphics',PRE[S.preset].n,()=>S.preset=(S.preset+1)%3),
   opt('Resolution',S.scale+'%',()=>S.scale=S.scale>=100?55:S.scale+15),
+  opt('Auto resolution',S.autoRes?'On: lowers detail to stay smooth':'Off',()=>S.autoRes=!S.autoRes),
   opt('Time of day',['Day','Sunset','Night'][S.time],()=>S.time=(S.time+1)%3),
   opt('Weather',S.rain?'Rain':'Clear',()=>S.rain=!S.rain),
+  opt('FPS counter',S.fps?'On':'Off',()=>S.fps=!S.fps),
+  'Audio',
   opt('Sound effects',S.sound?'On':'Off',()=>S.sound=!S.sound),
   opt('Music',S.music?'On':'Off',()=>S.music=!S.music),
-  opt('FPS counter',S.fps?'On':'Off',()=>S.fps=!S.fps),
-  ['Tilt steering',()=>{const set=v=>{S.tilt=v;persist();showSettings(back)};S.tilt?set(false):askTilt(set)},'',S.tilt?'On (buttons still work)':'Off'],
-  opt('Tilt direction',S.invert?'Inverted':'Normal',()=>S.invert=!S.invert),
-  opt('Steering sensitivity',S.sens+'%',()=>S.sens=S.sens>=140?60:S.sens+20),
-  opt('Camera distance',S.camDist+'%',()=>S.camDist=S.camDist>=140?80:S.camDist+20),
-  opt('Camera follow speed',S.camSpeed+'%',()=>S.camSpeed=S.camSpeed>=160?60:S.camSpeed+20),
-  opt('Impact shake',S.shake?'On':'Off',()=>S.shake=!S.shake),
-  ['Back',back,'go']])}
+  ['Back',back,'go']]);$('menu').scrollTop=y}
 function pause(){if(state!=='drive'||R.done)return;state='paused';clearInput();const m=mode,ci=careerIdx;
  const show=()=>overlay('<h2>Paused</h2>',[['Resume',resume,'go'],['Restart',()=>start(m,ci)],['Settings',()=>showSettings(show)],['Main menu',showMain]]);show()}
 function resume(){if(state!=='paused')return;state='drive';$('menu').classList.add('hide');$('hud').classList.remove('hide');if(isTouch)$('touch').classList.remove('hide');tiltBase=null;goFull();checkRotate()}
 $('rotq').onclick=showMain;
 
 /* ---------- loop ---------- */
-let last=performance.now(),acc=0,spin=0;
+let last=performance.now(),nextT=0,acc=0,spin=0;
 function loop(now){requestAnimationFrame(loop);
  const P=PRE[S.preset],gap=1000/(state==='drive'?P.fps:30);
- if(now-last<gap-4||document.hidden)return;const dt=Math.min(.1,(now-last)/1000);last=now;
- frames++;fpsT+=dt;if(fpsT>=1){$('fps').textContent=S.fps?Math.round(frames/fpsT)+' FPS':'';frames=0;fpsT=0}
+ if(now<nextT-3||document.hidden)return;nextT+=gap;if(nextT<now)nextT=now+gap;const dt=Math.min(.1,(now-last)/1000);last=now;
+ frames++;fpsT+=dt;if(fpsT>=1){$('fps').textContent=S.fps?Math.round(frames/fpsT)+' FPS'+(dyn<.99?' · RES '+Math.round(dyn*100)+'%':''):'';frames=0;fpsT=0}
  audioTick(dt);
  if(portraitBlocked()&&(state==='drive'||state==='paused'))return;
  if(state==='drive'){readInput();acc+=dt;const h=1/90;while(acc>=h){acc-=h;physics(h);traffics(h);rules(h);if(state!=='drive')break}
-  if(state==='drive'){syncPlayer(dt);camUpdate(dt);hud(dt);effects(dt)}}
+  if(state==='drive'){syncPlayer(dt);camUpdate(dt);hud(dt);effects(dt);dynTick(dt)}}
  else if(state==='menu'&&menuCar){spin+=dt*.3;const p=menuCar.root.position,wide=innerWidth>innerHeight;const ox=Math.sin(spin),oz=Math.cos(spin),shift=wide?5.6:0;
   cam.position.set(p.x+ox*9,3,p.z+oz*9);cam.lookAt(p.x-oz*shift,wide?.7:-.6,p.z+ox*shift);cam.fov=55;cam.updateProjectionMatrix();ambience(dt)}
  if((lodT-=dt)<=0){lodT=.3;lod()}
