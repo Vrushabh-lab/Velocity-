@@ -38,7 +38,7 @@ function action(a){if(state!=='drive')return;if(a==='pause')pause();if(a==='cam'
 function moveRail(a,dt){const p=at(a.s,a.off);a.x=p.x;a.z=p.z;const h=p.h+(a.dir<0?Math.PI:0);a.m.root.position.set(p.x,0,p.z);a.m.root.rotation.y=h;a.m.wheels.forEach(w=>w.rotation.x+=a.v*dt/.42)}
 function syncCop(c){c.m.root.position.set(c.x,0,c.z);c.m.root.rotation.y=c.h}
 
-function impact(v,x,z){if(v<4)return;const P=P1;thud(v);P.shake=Math.min(1,v/30);P.hv-=v*.012;R.combo=0;
+function impact(v,x,z){if(v<4)return;const P=P1;playerDamage(v,x,z);thud(v);P.shake=Math.min(1,v/30);P.hv-=v*.012;R.combo=0;
  for(let i=0;i<Math.min(8,v/3);i++)spark(x,P.y+.5,z);
  crashFlash(x,P.y+.6,z,v);for(let i=0;i<Math.min(4,v/6);i++)puff(x,P.y+.5,z,0x8a8a90,.9,.5,.6);
  buzz(Math.min(60,v*3))}
@@ -147,16 +147,11 @@ function physics(dt){
  P.v=v}
 
 function traffics(dt){
- for(const a of rivals){if(R.count>0)break;const r=steerRival(a,dt);
-  const gap=a.s-(R.s0+P1.prog),band=clamp(1-gap/900,.9,1.08),want=Math.min(r.cap,Math.sqrt(400/Math.max(r.turn,.01))*(DIFF[S.diff].pace),a.top*clamp(1-r.turn*DIFF[S.diff].corner,.55,1)*band);
-  a.m.setBrake(want<a.v-2);a.v+=clamp(want-a.v,-30*dt,a.acc*Math.max(.25,1-a.v/a.top)*dt);a.s+=a.v*dt;a.off=clamp(a.off+a.kick*dt,-HW+1.5,HW-1.5);a.kick*=1-Math.min(1,dt*3);moveRail(a,dt);
+ for(const a of rivals){if(R.count>0)break;driveRival(a,dt);
   R.cps.forEach((c,i)=>{if(a.split[i]===undefined&&a.s>=c)a.split[i]=R.t});
   if(!a.fin&&a.s>=R.cps[R.cps.length-1])a.fin=R.t}
- for(const a of traffic){/* brake for the player instead of driving through them */
-  const h=a.m.root.rotation.y,dx=P1.x-a.x,dz=P1.z-a.z,ahead=dx*Math.sin(h)+dz*Math.cos(h),side=Math.abs(dx*Math.cos(h)-dz*Math.sin(h)),stop=ahead>0&&ahead<28&&side<2.8;
-  a.m.setBrake(stop);a.v+=clamp((stop?0:a.cruise)-a.v,-22*dt,6*dt);a.s+=a.v*a.dir*dt;moveRail(a,dt)}
- for(const a of[...rivals,...traffic]){if(Math.abs(a.x-P1.x)>8||Math.abs(a.z-P1.z)>8)continue;a.h=a.m.root.rotation.y;a.hit=0;
-  if(hit({x:a.x,z:a.z,r:1.25},false,a)&&a.hit>3&&a.lane!==undefined){const p=at(a.s,0),side=-(a.x-P1.x)*Math.cos(p.h)+(a.z-P1.z)*Math.sin(p.h);a.kick=clamp(Math.sign(side||1)*a.hit*.4,-9,9)}}
+ for(const a of traffic)driveTraffic(a,dt);
+ if(R.count<=0)carContacts();
  for(const c of cops){if(R.count>0)break;const dx=P1.x-c.x,dz=P1.z-c.z,d=Math.hypot(dx,dz);
   c.s=nearestAny(c.x,c.z)*STEP;const lead=Math.min(d/40,.8),flank=d>10?(c===cops[0]?-3.5:3.5):0;
   let tx=P1.x+P1.vx*lead+Math.cos(P1.h)*flank,tz=P1.z+P1.vz*lead-Math.sin(P1.h)*flank;
