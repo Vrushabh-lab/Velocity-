@@ -1,0 +1,57 @@
+'use strict';
+const $=id=>document.getElementById(id);
+if(!window.THREE){bootFail('Could not load the 3D library. Check your internet connection.');throw new Error('no three')}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2;
+const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+
+/* ---------- data ---------- */
+/* mass: heavier cars turn in later and shove harder. slide: drift looseness. spring: suspension stiffness */
+const CARS=[
+ {n:'Vanta S1',kind:'Sports: light and friendly',price:0,col:0x12c8ff,top:66,acc:17,grip:7.5,turn:2.15,brake:36,mass:1.1,slide:1.7,spring:110,w:1.95,prof:0},
+ {n:'Kestrel GT',kind:'Muscle: heavy, loves to slide',price:4000,col:0xff3b30,top:73,acc:20,grip:6,turn:1.95,brake:33,mass:1.55,slide:1.15,spring:70,w:2,prof:1},
+ {n:'Mirage RX',kind:'Lightweight: razor sharp',price:9000,col:0xffc400,top:76,acc:23,grip:9.2,turn:2.55,brake:43,mass:.9,slide:2,spring:150,w:1.9,prof:2},
+ {n:'Tempest V12',kind:'Supercar: heavy and fast',price:18000,col:0x8a2be2,top:89,acc:24,grip:7.8,turn:2,brake:40,mass:1.45,slide:1.5,spring:120,w:2.08,prof:3},
+ {n:'Apex Zero',kind:'Hypercar: huge grip and power',price:35000,col:0xf2f4f8,top:97,acc:30,grip:10,turn:2.35,brake:48,mass:1.2,slide:1.9,spring:170,w:2.12,prof:4}];
+const PRE=[
+ {n:'Battery Saver (Low)',pr:.75,far:450,fps:30,shadow:0,traffic:4,parts:24,dens:.4,rain:250},
+ {n:'Balanced (Medium)',pr:1,far:700,fps:60,shadow:0,traffic:7,parts:50,dens:.7,rain:500},
+ {n:'Performance (High)',pr:1.5,far:1000,fps:60,shadow:1024,traffic:10,parts:80,dens:1,rain:900}];
+const MODES={
+ free:{n:'Free Roam',d:'Explore. Drift and jump for credits.'},
+ circuit:{n:'Circuit Race',d:'2 laps against 3 rivals.'},
+ street:{n:'Street Race',d:'City to mountain sprint through traffic.'},
+ trial:{n:'Time Trial',d:'One lap against the clock.',medal:[95,78,66]},
+ drift:{n:'Drift Challenge',d:'60 seconds of drifting.',medal:[1500,4000,8000]},
+ speed:{n:'Speed Trap',d:'Hit 3 radar gates flat out.',medal:[150,195,230]},
+ stunt:{n:'Stunt Challenge',d:'Jump the yellow ramps in 75s.',medal:[400,1200,2500]},
+ police:{n:'Police Chase',d:'Stay free for 60 seconds.'}};
+const CAREER=['trial','circuit','drift','speed','street','stunt','police','circuit'];
+
+/* ---------- save ---------- */
+/* v2 keeps a backup copy. The v1 save is read once and never overwritten. */
+const KEY='pv_save_v2',BAK='pv_save_v2_bak',OLD='pv_save_v1',VER=2;
+let saveLocked=false;
+const DEF={v:2,credits:1500,xp:0,car:0,owned:[0],up:{},paint:{},stars:{},best:{},career:0,done:0,
+ set:{preset:isTouch?1:2,scale:100,fps:true,sound:true,music:true,tilt:false,invert:false,time:0,rain:false,sens:100,camDist:100,camSpeed:100,shake:true,diff:1,steerMode:0,btnSize:100,btnAlpha:100,vibrate:true,autoRes:true,layout:{}}};
+const CTL=['tw','tl','tr','tg','tb','tn','th','tp','tc','tz'];
+let save=JSON.parse(JSON.stringify(DEF));
+const num=(v,d,a,b)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+/* every field is checked, so damaged data can never crash the game */
+function cleanSave(raw){const s=obj(raw),d=JSON.parse(JSON.stringify(DEF)),t=obj(s.set);
+ for(const k of['credits','xp','career','done'])d[k]=Math.floor(num(s[k],d[k],0,1e9));
+ if(Array.isArray(s.owned))d.owned=[...new Set([0,...s.owned.filter(i=>Number.isInteger(i)&&i>=0&&i<CARS.length)])];
+ d.car=d.owned.includes(s.car)?s.car:0;
+ for(const [k,u] of Object.entries(obj(s.up))){const o=obj(u);d.up[k]={e:Math.floor(num(o.e,0,0,3)),g:Math.floor(num(o.g,0,0,3)),n:Math.floor(num(o.n,0,0,3))}}
+ for(const f of['paint','stars','best'])for(const [k,v] of Object.entries(obj(s[f])))if(typeof v==='number'&&isFinite(v))d[f][k]=f==='stars'?num(v,0,0,3):v;
+ for(const k in d.set)if(typeof t[k]===typeof d.set[k])d.set[k]=t[k];
+ const q=d.set;q.preset=Math.round(num(q.preset,1,0,2));q.scale=num(q.scale,100,55,100);q.time=Math.round(num(q.time,0,0,2));
+ q.diff=Math.round(num(q.diff,1,0,2));q.sens=num(q.sens,100,60,140);q.camDist=num(q.camDist,100,80,140);q.camSpeed=num(q.camSpeed,100,60,160);
+ q.steerMode=Math.round(num(q.steerMode,0,0,1));q.btnSize=num(q.btnSize,100,70,130);q.btnAlpha=num(q.btnAlpha,100,40,100);
+ q.layout={};for(const id of CTL){const p=obj(t.layout)[id];if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))q.layout[id]=[num(p[0],.5,0,1),num(p[1],.5,0,1)]}
+ return d}
+function readSave(k){try{const s=JSON.parse(localStorage.getItem(k));return s&&typeof s==='object'&&!Array.isArray(s)?s:null}catch(e){return null}}
+{const s=readSave(KEY)||readSave(BAK)||readSave(OLD);if(s){saveLocked=s.v>VER;save=cleanSave(s)}}
+/* a save from a newer version of the game is left alone, so an old cached page cannot damage it */
+function persist(){if(saveLocked)return;try{const t=JSON.stringify(save);localStorage.setItem(KEY,t);localStorage.setItem(BAK,t)}catch(e){}}
+const S=save.set, level=()=>1+Math.floor(save.xp/1000);

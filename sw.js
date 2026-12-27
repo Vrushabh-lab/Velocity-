@@ -1,5 +1,5 @@
-const CACHE='pv-v5';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+const CACHE='pv-v6';
+const FILES=['./','./index.html','./core.js','./world.js','./cars.js','./effects.js','./input-audio.js','./physics.js','./camera-hud.js','./menus.js','./smooth.js','./main.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pv-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
 // Network first so updates arrive; cache when offline.

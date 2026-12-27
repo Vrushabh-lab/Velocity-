@@ -1,0 +1,64 @@
+/* ---------- particles ---------- */
+const puffTex=canvasTex(32,32,c=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,32,32)});
+const pool=[];for(let i=0;i<80;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false}));s.visible=false;scene.add(s);pool.push({s,life:0,max:.8,size:1,op:1})}
+let pi=0;function puff(x,y,z,col,size,life,op){const p=pool[pi=(pi+1)%PRE[S.preset].parts];p.life=p.max=life||.8;p.size=size||1;p.op=op||.8;p.s.material.color.set(col||0xe6e6eb);p.s.material.opacity=p.op;p.s.scale.setScalar(p.size*.8);p.s.visible=true;p.s.position.set(x+(Math.random()-.5)*.4,y,z+(Math.random()-.5)*.4)}
+const sparks=[],sparkGeo=new THREE.BoxGeometry(.09,.09,.45),sparkMat=new THREE.MeshBasicMaterial({color:0xffc04a});
+for(let i=0;i<24;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.visible=false;scene.add(m);sparks.push({m,life:0,vx:0,vy:0,vz:0})}
+let ki=0;function spark(x,y,z){const k=sparks[ki=(ki+1)%sparks.length];k.life=.35;k.m.visible=true;k.m.position.set(x,y,z);k.vx=(Math.random()-.5)*14;k.vy=2+Math.random()*6;k.vz=(Math.random()-.5)*14;k.m.rotation.y=Math.atan2(k.vx,k.vz)}
+const flashSprite=new THREE.Sprite(new THREE.SpriteMaterial(additive({map:glowTex,color:0xffcf7a})));flashSprite.visible=false;scene.add(flashSprite);let flashT=0;
+function crashFlash(x,y,z,v){flashT=.16;flashSprite.position.set(x,y,z);flashSprite.scale.setScalar(clamp(v*.18,1,5));flashSprite.visible=true}
+
+/* tyre marks: a fixed ring of quads that is reused, so memory never grows */
+const SKIDS=700,skidPos=new Float32Array(SKIDS*18),skidGeo=new THREE.BufferGeometry();
+skidGeo.setAttribute('position',new THREE.BufferAttribute(skidPos,3).setUsage(THREE.DynamicDrawUsage));
+const skids=new THREE.Mesh(skidGeo,new THREE.MeshBasicMaterial({color:0x050506,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4}));skids.frustumCulled=false;scene.add(skids);
+let skidI=0;const skidLast=[null,null];
+function skid(w,x,z,h){const p=skidLast[w],half=.17,cx=Math.cos(h)*half,cz=-Math.sin(h)*half,cur={ax:x-cx,az:z-cz,bx:x+cx,bz:z+cz,x,z};
+ if(!p){skidLast[w]=cur;return}const d=Math.hypot(x-p.x,z-p.z);if(d<.6)return;
+ if(d<5){const y=.115;skidPos.set([p.ax,y,p.az,p.bx,y,p.bz,cur.ax,y,cur.az,p.bx,y,p.bz,cur.bx,y,cur.bz,cur.ax,y,cur.az],skidI*18);skidI=(skidI+1)%SKIDS;skidGeo.attributes.position.needsUpdate=true}
+ skidLast[w]=cur}
+function clearSkids(){skidPos.fill(0);skidI=0;skidLast[0]=skidLast[1]=null;skidGeo.attributes.position.needsUpdate=true}
+
+/* ---------- rain ---------- */
+const DROPS=900,rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(DROPS*6);
+for(let i=0;i<DROPS;i++){const x=rnd()*60-30,y=rnd()*25,z=rnd()*60-30;rainPos.set([x,y,z,x+.08,y+.9,z],i*6)}
+rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3).setUsage(THREE.DynamicDrawUsage));
+const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xbcd4ff,transparent:true,opacity:.45,depthWrite:false}));rain.frustumCulled=false;scene.add(rain);
+
+/* ---------- settings ---------- */
+/* adaptive resolution: watch the frame rate in 2 s windows, drop quickly and recover slowly */
+let dyn=1,dynMax=1,dynT=0,dynN=0,dynGood=0,dynWait=1,dynRose=false,dynTold=false;
+function dynReset(){dyn=dynMax=1;dynT=dynN=dynGood=0;dynWait=1;dynRose=false}
+function dynTick(dt){if(!S.autoRes||dt>=.1&&!dynN)return;dynT+=dt;dynN++;if(dynT<2)return;
+ const fps=dynN/dynT,target=PRE[S.preset].fps;dynT=dynN=0;if(dynWait){dynWait--;return}
+ if(fps<target*.85){dynGood=0;if(dyn>.61){if(dynRose)dynMax=dyn-.1;dyn=Math.max(.6,dyn-(fps<target*.6?.2:.1));resize()}
+   else if(!dynTold&&S.preset>0&&fps<target*.7){dynTold=true;flash('TIP: TRY BATTERY SAVER GRAPHICS',2.5)}}
+ else if(fps>target*.93&&++dynGood>=4&&dyn<dynMax-.01){dynGood=0;dyn=Math.min(dynMax,dyn+.1);dynRose=true;resize();return}
+ dynRose=false}
+function resize(){const P=PRE[S.preset],w=innerWidth,h=innerHeight;
+ let pr=Math.min(devicePixelRatio||1,P.pr)*S.scale/100;pr=Math.min(pr,Math.sqrt(2.1e6/(w*h)));pr=Math.max(.4,pr*dyn);
+ renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();checkRotate()}
+function applySettings(){const P=PRE[S.preset],sh=P.shadow>0;dynReset();applyControls();
+ renderer.shadowMap.enabled=sh;sun.castShadow=sh;if(sh)sun.shadow.mapSize.set(P.shadow,P.shadow);
+ scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
+ cam.far=Math.max(P.far+600,1500);
+ /* top and horizon colours for clear and rainy skies */
+ const T=[{top:0x3b82dc,hor:0xbfe0ff,rt:0x596677,rh:0x93a0ad,h:.82,s:.78,w:.08,orb:0xfff6cc,at:[-260,330,520],os:150,cl:0xffffff},
+  {top:0x3a3f86,hor:0xffa564,rt:0x39384f,rh:0x93706a,h:.62,s:.72,w:.5,orb:0xffb45a,at:[-620,95,260],os:240,cl:0xffc7a8},
+  {top:0x040714,hor:0x1d2850,rt:0x0b0f1c,rh:0x222a3e,h:.56,s:.28,w:1,orb:0xcfdcff,at:[300,390,480],os:90,cl:0x2b3454}][S.time];
+ const top=S.rain?T.rt:T.top,hor=S.rain?T.rh:T.hor,night=S.time===2,dim=night||S.rain;
+ paintDome(top,hor);paintEnv(top,hor,night);
+ scene.background=new THREE.Color(hor);scene.fog.color.set(hor);scene.fog.near=P.far*(S.rain?.12:.3);scene.fog.far=P.far*(S.rain?.75:1);
+ hemi.intensity=T.h;hemi.color.set(night?0x8ea4e0:S.time===1?0xffd6c0:0xcfe8ff);sun.intensity=S.rain?T.s*.5:T.s;sun.color.set([0xfff0d8,0xffb070,0x9fb8ff][S.time]);
+ bMat.emissiveIntensity=S.rain?Math.max(.35,T.w):T.w;
+ orb.material.color.set(T.orb);orb.position.set(...T.at);orb.scale.setScalar(T.os);orb.visible=!S.rain;stars.visible=night&&!S.rain;
+ cloudMat.color.set(S.rain?(night?0x252b3a:0x6d7683):T.cl);cloudMat.opacity=night&&!S.rain?.35:1;
+ /* lamps and headlights */
+ const lampsOn=S.time>0||S.rain;lampMat.color.set(lampsOn?0xfff0c8:0x8a929e);haloMat.visible=lampsOn;haloMat.opacity=night?.9:.45;
+ poolMat.visible=S.time>0;poolMat.opacity=night?.42:.18;beamMat.visible=dim;beamMat.opacity=night?.75:.35;
+ roadMeshes.forEach(m=>m.material=S.rain?roadWet:roadDry);if(S.rain)roadWet.color.set(night?0x262b36:0x343a46);
+ rain.visible=S.rain;rainGeo.setDrawRange(0,P.rain*2);
+ /* battery saver keeps a flat sky and untextured ground */
+ const rich=S.preset>0;dome.visible=rich;groundMesh.material.map=rich?grainTex:null;
+ chunks.forEach(c=>c.m.count=c.detail?Math.ceil(c.full*P.dens):c.full);
+ pool.forEach(p=>p.s.visible=false);resize()}
