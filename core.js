@@ -20,9 +20,9 @@ const MODES={
  free:{n:'Free Roam',d:'Explore. Drift and jump for credits.'},
  circuit:{n:'Circuit Race',d:'2 laps against 3 rivals.'},
  street:{n:'Street Race',d:'City to mountain sprint through traffic.'},
- trial:{n:'Time Trial',d:'One lap against the clock.',medal:[95,78,66]},
+ trial:{n:'Time Trial',d:'One lap against the clock.',medal:[116,95,81]},
  drift:{n:'Drift Challenge',d:'60 seconds of drifting.',medal:[1500,4000,8000]},
- speed:{n:'Speed Trap',d:'Hit 3 radar gates flat out.',medal:[150,195,230]},
+ speed:{n:'Speed Trap',d:'Hit 3 radar gates flat out.',medal:[125,160,190]},
  stunt:{n:'Stunt Challenge',d:'Jump the yellow ramps in 75s.',medal:[400,1200,2500]},
  police:{n:'Police Chase',d:'Stay free for 60 seconds.'}};
 const CAREER=['trial','circuit','drift','speed','street','stunt','police','circuit'];

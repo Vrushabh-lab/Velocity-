@@ -14,7 +14,7 @@ function showMain(){toMenu();const next=CAREER[save.career];
   ['Free Roam',()=>start('free')],['Career',showCareer,'',save.career+'/'+CAREER.length+' events'],['Garage',()=>showGarage(save.car)],['Challenges',showChallenges],['Settings',()=>showSettings(showMain)]])}
 function showCareer(){toMenu();overlay(head('Career'),CAREER.map((m,i)=>[(i+1)+'. '+MODES[m].n,()=>start(m,i),i===save.career?'go':'',i<save.career?'Completed ✓':i===save.career?'Earn 1★ to advance':'Locked',i>save.career]).concat([['Back',showMain]]))}
 function showChallenges(){toMenu();overlay(head('Challenges'),Object.keys(MODES).filter(k=>k!=='free').map(k=>{const b=save.best[k];return[MODES[k].n,()=>start(k),'',MODES[k].d+' '+'★'.repeat(save.stars[k]||0)+(b?' · Best '+(k==='trial'||k==='circuit'||k==='street'?fmt(b):b):'')]}).concat([['Back',showMain]]))}
-function showGarage(i){toMenu();showMenuCar(i);const c=CARS[i],st=stats(i),own=save.owned.includes(i),u=save.up[i]||{e:0,g:0,n:0};
+function showGarage(i){toMenu();showMenuCar(i);const c=CARS[i],st=fullStats(i),own=save.owned.includes(i),u=save.up[i]||{e:0,g:0,n:0};
  const bar=(n,v,max,txt)=>`<div class="sub" style="margin:0">${n}: ${txt}</div><div class="bar"><i style="width:${Math.min(100,v/max*100)}%"></i></div>`;
  const btns=[['◀ Prev',()=>showGarage((i+4)%5)],['Next ▶',()=>showGarage((i+1)%5)]];
  if(!own)btns.push(['Buy '+c.price,()=>{if(save.credits>=c.price){save.credits-=c.price;save.owned.push(i);save.car=i;persist()}showGarage(i)},'go',save.credits<c.price?'Need more credits':'',save.credits<c.price]);
@@ -22,7 +22,7 @@ function showGarage(i){toMenu();showMenuCar(i);const c=CARS[i],st=stats(i),own=s
   [['e','Engine'],['g','Tyres'],['n','Nitro']].forEach(([k,n])=>{const cost=(u[k]+1)*600;btns.push([n+' '+u[k]+'/3',()=>{if(u[k]<3&&save.credits>=cost){save.credits-=cost;u[k]++;save.up[i]=u;persist()}showGarage(i)},'',u[k]<3?'Upgrade: '+cost+' cr':'Maxed',u[k]>=3||save.credits<cost])});
   btns.push(['Paint',()=>{const cols=[c.col,0xff3b30,0x111317,0x2ecc71,0xff2d95,0xf2f4f8,0x1b4dff],k=cols.indexOf(paintOf(i));save.paint[i]=cols[(k+1)%cols.length];persist();showGarage(i)},'','Change colour'])}
  btns.push(['Back',showMain]);
- overlay(head('Garage')+`<h2>${c.n}${own?'':' 🔒'}</h2><p class="sub">${c.kind}</p>`+bar('Top speed',st.top,110,Math.round(st.top*3.6)+' km/h')+bar('Acceleration',st.acc,36,st.acc.toFixed(1))+bar('Grip',st.grip,13,st.grip.toFixed(1))+bar('Handling',st.turn,2.8,st.turn.toFixed(2))+bar('Braking',st.brake,50,st.brake)+bar('Weight',st.mass,1.6,Math.round(st.mass*1200)+' kg'),btns)}
+ overlay(head('Garage')+`<h2>${c.n}${own?'':' 🔒'}</h2><p class="sub">${c.kind}</p>`+bar('Top speed',st.top,110,Math.round(st.top*3.6)+' km/h')+bar('Acceleration',7-st.t100,5,'0-100 in '+st.t100.toFixed(1)+' s')+bar('Grip',st.grip,13,st.grip.toFixed(1))+bar('Handling',st.turn,2.8,st.turn.toFixed(2))+bar('Braking',st.brake,50,st.brake)+bar('Weight',st.mass,1.6,Math.round(st.mass*1200)+' kg'),btns)}
 function showSettings(back,keep){const y=keep?$('menu').scrollTop:0,again=()=>showSettings(back,true);
  const opt=(label,sub,fn)=>[label,()=>{fn();persist();applySettings();again()},'',sub];
  /* control settings must not touch graphics, so they skip the full re-apply */

@@ -1,6 +1,7 @@
 /* ---------- game state ---------- */
 let state='menu',mode='free',careerIdx=-1,P1=null,rivals=[],traffic=[],cops=[],camMode=0,R=null,menuCar=null,menuCarKey='';
 function stats(i){const c=CARS[i],u=save.up[i]||{e:0,g:0,n:0};return{brake:c.brake,mass:c.mass,slide:c.slide,spring:c.spring,top:c.top*(1+u.e*.045),acc:c.acc*(1+u.e*.08),grip:c.grip*(1+u.g*.1),turn:c.turn*(1+u.g*.035),nitro:1+u.n*.25}}
+const fullStats=i=>powertrain(i,stats(i),(save.up[i]||{}).e||0);
 const paintOf=i=>save.paint[i]!==undefined?save.paint[i]:CARS[i].col;
 function freeCar(m){scene.remove(m.root);m.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isSprite)o.material.dispose()});m.paint.dispose();m.tail.dispose()}
 function removeCar(c){if(c)freeCar(c.m)}
@@ -10,13 +11,13 @@ function start(m,ci){
  initAudio();clearMenuCar();clearSkids();if(S.tilt)askTilt();[P1,...rivals,...traffic,...cops].forEach(removeCar);rivals=[];traffic=[];cops=[];
  mode=m;careerIdx=ci===undefined?-1:ci;const c=CARS[save.car],L=path.len;
  const s0={street:L*.02,free:L*.01}[m]||0, p=at(s0,3);
- P1={m:buildCar(c,paintOf(save.car)),st:stats(save.car),x:p.x,z:p.z,y:0,vy:0,h:p.h,vx:0,vz:0,nitro:1,rpm:0,gear:1,slip:0,air:0,boost:false,steer:0,roll:0,pitch:0,rv:0,pv2:0,heave:0,hv:0,yr:0,throttle:0,drift:0,settle:0,wo:null,shake:0,idx:nearestAny(p.x,p.z),prog:0};
+ P1={m:buildCar(c,paintOf(save.car)),st:fullStats(save.car),x:p.x,z:p.z,y:0,vy:0,h:p.h,vx:0,vz:0,nitro:1,rpm:0,gear:1,slip:0,air:0,boost:false,steer:0,roll:0,pitch:0,rv:0,pv2:0,heave:0,hv:0,yr:0,throttle:0,drift:0,settle:0,wo:null,shake:0,idx:nearestAny(p.x,p.z),prog:0};
  R={t:0,count:m==='free'?0:3.2,last:4,score:0,combo:0,cp:0,cps:[],laps:m==='circuit'?2:1,trap:0,speeds:[],bust:0,maxBust:0,done:false,msg:'',msgT:0,earn:0,s0};
  if(m==='circuit'||m==='trial'){for(let l=0;l<R.laps;l++)for(let k=1;k<=8;k++)R.cps.push(s0+L*(l+k/8))}
  if(m==='street')for(let k=1;k<=6;k++)R.cps.push(s0+L*.6*k/6);
  if(m==='speed'){R.cps=[.16,.4,.68].map(f=>L*f);R.cps.forEach((s,i)=>placeGate(traps[i],s))}else traps.forEach(g=>g.visible=false);
  if(m==='circuit'||m==='street'){const lv=careerIdx>=0?careerIdx*.012:0;
-  [[0xff7a00,1,8,-3,.82],[0x2ecc71,3,15,3,.86],[0xff2d95,2,22,-3,.9]].forEach(([col,ci2,ahead,off,sk])=>{const car=CARS[ci2%5];rivals.push({m:buildCar(car,col),s:s0+ahead,off,lane:off,kick:0,v:0,split:[],def:0,block:0,top:clamp(Math.min(P1.st.top,car.top+10)*(sk+lv)*DIFF[S.diff].pace,45,100),acc:P1.st.acc*(sk+lv-.1),x:0,z:0,fin:0})})}
+  [[0xff7a00,1,8,-3,.82],[0x2ecc71,3,15,3,.86],[0xff2d95,2,22,-3,.9]].forEach(([col,ci2,ahead,off,sk])=>{const car=CARS[ci2%5];rivals.push({m:buildCar(car,col),s:s0+ahead,off,lane:off,kick:0,v:0,split:[],def:0,block:0,top:clamp(Math.min(P1.st.top,car.top+10)*(sk+lv)*DIFF[S.diff].pace,45,100),acc:36/P1.st.t100*(sk+lv+.1),x:0,z:0,fin:0})})}
  if(m==='free'||m==='street'||m==='police'){const n=PRE[S.preset].traffic;for(let i=0;i<n;i++){const dir=i%2?1:-1;traffic.push({m:buildCar(CARS[i%3],[0xd0d4da,0x3b6ea8,0x8d2f2f,0x444a52,0x2f7d5a][i%5]),s:s0+80+i*(L-140)/n,dir,off:dir*4.5,v:14+rnd()*8,cruise:14+rnd()*8,x:0,z:0})}}
  if(m==='police'){for(let i=0;i<2;i++){const q=at(s0-25-i*14,i?4:-4);cops.push({m:buildCar(CARS[1],0x16181d,true),x:q.x,z:q.z,h:q.h,v:0,s:s0-25-i*14})}}
  finishG.visible=gridG.visible=false;lampState='';
@@ -59,51 +60,73 @@ function hit(o,hard,other){const P=P1;if(P.y>2)return false;let touched=false;
   impact(-into,px-nx,pz-nz)}
  return touched}
 
+/* ---------- drivetrain and tyres ----------
+   Power-limited engine with a torque curve and 6 gears, air drag, and a two-axle tyre model
+   with load transfer. Speeds are m/s, accelerations m/s². */
+const GEARS=[.2,.34,.48,.63,.8,1.03]; /* speed at the red line, as a share of top speed */
+const torque=r=>clamp(.7+.9*r-.75*r*r,.5,1);
+const dragK=(pw,top)=>pw*torque(1/1.03)/(top*top*top);
+const gearPull=(pw,top,v,g)=>pw*torque(clamp(v/(top*GEARS[g]),.25,1))/Math.max(v,top*GEARS[g]*.45);
+/* engine power that gives the car its 0-100 km/h time */
+function solvePower(top,t100,limit){let lo=50,hi=3000;
+ for(let n=0;n<24;n++){const pw=(lo+hi)/2,c=dragK(pw,top);let v=0,t=0,g=0,cut=0;
+  while(v<27.78&&t<20){if(g<5&&v>top*GEARS[g]*.93){g++;cut=.16}cut-=.02;v+=(Math.max(0,cut>0?0:Math.min(limit,gearPull(pw,top,v,g)))-c*v*v)*.02;t+=.02}
+  if(t>t100)lo=pw;else hi=pw}
+ return hi}
+const T100=[5,4.3,3.7,3.2,2.6];
+function powertrain(i,st,level){st.t100=T100[i]*(1-.06*level);st.mu=.75+st.grip*.065;st.limit=st.mu*9.81*.9;st.power=solvePower(st.top,st.t100,st.limit);return st}
+/* tyre force against slip angle: rises, peaks near 7 degrees, then slowly falls away */
+function tyre(a){const f=a/.12,m=Math.abs(f);return m<1?f*(1.5-.5*f*f):Math.sign(f)*Math.max(.82,1-(m-1)*.07)}
+
 function physics(dt){
- const P=P1,st=P.st;let fx=Math.sin(P.h),fz=Math.cos(P.h);
- let v=P.vx*fx+P.vz*fz,lat=-P.vx*fz+P.vz*fx;
+ const P=P1,st=P.st,fx=Math.sin(P.h),fz=Math.cos(P.h);
+ let v=P.vx*fx+P.vz*fz,side=P.vx*fz-P.vz*fx; /* side and yaw are positive to the left */
  const go=R.count<=0&&!R.done, gas=go&&input.gas, br=go&&input.brake, hand=go&&input.hand;
- /* steering: buttons ramp in, release quickly; tilt is analogue */
  let target=go?input.left-input.right:0;const analog=go&&!target&&(wheelId!==null||S.tilt);
  if(analog)target=(wheelId!==null?wheelVal:tilt)*S.sens/100;target=clamp(target,-1,1);
- /* buttons ramp in; a wheel or tilt already is gradual, so follow it closely */
- const rate=(analog?9:target&&target*P.steer>=0?4.5:11)*S.sens/100;
+ const rate=(analog?9:target&&target*P.steer>=0?3.5:8)*S.sens/100;
  P.steer+=clamp(target-P.steer,-rate*dt,rate*dt);
- P.throttle+=clamp((gas?1:0)-P.throttle,-10*dt,6*dt);
- const air=P.y>.25, off=roadDist(P.x,P.z)>HW+.5, wet=S.rain?.75:1;
+ P.throttle+=clamp((gas?1:0)-P.throttle,-10*dt,5*dt);
+ const air=P.y>.25, off=roadDist(P.x,P.z)>HW+.5, wet=S.rain?.72:1, av=Math.abs(v);
  P.boost=!!(go&&input.nitro&&P.nitro>.02&&!air);
- if(P.boost)P.nitro=Math.max(0,P.nitro-dt*.28/st.nitro);else P.nitro=Math.min(1,P.nitro+dt*(.035+(P.drift&&Math.abs(v)>15?.12:0)));
- const top=st.top*(P.boost?1.22:1)*(off?.65:1);
- const beta=Math.atan2(lat,Math.max(4,Math.abs(v))), av=Math.abs(v);
- /* drift starts with the handbrake, or a hard brake-and-turn at speed */
- if(!air&&!P.drift&&av>12&&Math.abs(P.steer)>.25&&(hand||(br&&v>30&&Math.abs(P.steer)>.8))){P.drift=Math.sign(P.steer);P.settle=0}
- if(P.drift){P.settle=(!hand&&Math.abs(beta)<.13)?P.settle+dt:0;if(P.settle>.25||av<9||v<0||(!hand&&beta*P.drift<-.05))P.drift=0}
+ if(P.boost)P.nitro=Math.max(0,P.nitro-dt*.28/st.nitro);else P.nitro=Math.min(1,P.nitro+dt*(.035+(P.drift&&av>15?.12:0)));
+ /* gearbox */
+ if(typeof P.g!=='number'){P.g=0;P.cut=0;P.ax=0}
+ P.cut=Math.max(0,P.cut-dt);
+ if(!P.cut){if(P.g<5&&v>st.top*GEARS[P.g]*.93){P.g++;P.cut=.16}else if(P.g>0&&v<st.top*GEARS[P.g-1]*.72){P.g--;P.cut=.08}}
  if(!air){
-  if(v>-.5&&(gas||P.boost)){const pull=st.acc*(P.boost?1.7:P.throttle)*Math.max(0,1-(Math.max(0,v)/top)**2);v+=pull*(S.rain&&v<20?.85:1)*dt}
-  else if(gas&&v<0)v=Math.min(0,v+st.brake*dt);
-  if(br){if(v>.5)v=Math.max(0,v-st.brake*wet*(off?.7:1)*dt);else v=Math.max(-16,v-st.acc*.7*dt)}
-  if(R.done)v-=clamp(v,-1,1)*25*dt;
-  /* rolling and air resistance: heavy cars coast further */
-  if(!gas&&!br)v-=Math.sign(v)*Math.min(av,(1.6+av*.045)/st.mass*dt*1.2);
-  if(off&&av>25)v-=Math.sign(v)*12*dt;
-  if(v>top)v-=(v-top)*1.5*dt;
-  if(hand)v-=Math.sign(v)*Math.min(av,(5+av*.1)*dt);
-  /* tyres: grip pulls the velocity back in line with the nose */
-  let grip=st.grip*wet*(off?.65:1);
-  if(P.drift){const holding=gas&&P.steer*P.drift>.1;grip=st.slide*(hand?.8:holding?1.15:P.steer*P.drift<-.1?3.2:2.2)*wet}
-  else if(br&&v>5)grip*=.85;
-  const before=Math.hypot(v,lat);lat*=Math.exp(-grip*dt);
-  if(v>3){const kept=Math.sqrt(Math.max(0,before*before-lat*lat));v+=(kept-v)*(P.drift?(gas?.8:.45):.85)}
-  if(v>5){const max=v*(P.drift?1.05:.6);lat=clamp(lat,-max,max)} /* no spin-outs */
-  /* yaw has inertia, so weight is felt */
-  let yaw=P.steer*st.turn*clamp(av/11,0,1)*(1-.48*clamp(av/st.top,0,1))*Math.sign(v||1);
-  if(P.drift){yaw=(P.steer*P.drift>.1||hand?P.drift*st.turn*.3:0)+P.steer*st.turn*.75;if(beta*P.drift>.75)yaw*=.35}
-  else if(hand)yaw*=1.7;
-  P.yr+=(yaw-P.yr)*Math.min(1,dt*(P.drift?7:11)/st.mass);
- }else P.yr*=1-dt*.5;
- /* velocity is rebuilt on the old heading, then the nose rotates: that difference is slip */
- P.vx=fx*v-fz*lat;P.vz=fz*v+fx*lat;P.h+=P.yr*dt;
- P.x+=P.vx*dt;P.z+=P.vz*dt;P.slip=Math.abs(lat);
+  const grip=st.mu*wet*(off?.65:1), limit=st.limit*wet*(off?.65:1);let drive=0;const v0=v;
+  if(v>-.5&&(gas||P.boost)){drive=P.cut?0:Math.min(limit,gearPull(st.power,st.top,Math.max(0,v),P.g)*(P.boost?1.8:P.throttle));if(!hand)drive*=1-clamp((Math.abs(Math.atan2(side,Math.max(6,v)))-.16)*2,0,.4); /* traction control */v+=drive*dt}
+  else if(gas&&v<0)v=Math.min(0,v+st.brake*.35*dt);
+  if(br){if(v>.5)v=Math.max(0,v-Math.min(st.brake*.34,grip*9.81*1.05)*dt);else v=Math.max(-16,v-6*dt)}
+  if(R.done)v-=clamp(v,-1,1)*14*dt;
+  const roll=(.15+dragK(st.power,st.top)*v*v+(off?2+av*.08:0)+(!gas&&!br?.9:0)+(hand?3:0))*dt;
+  v-=Math.sign(v)*Math.min(Math.abs(v),roll);
+  P.ax+=((v-v0)/dt-P.ax)*Math.min(1,dt*8);
+  /* load moves forward under braking and back under power */
+  const wf=clamp(.5-P.ax*.006,.45,.56), wr=1-wf;
+  const u=Math.max(6,Math.abs(v)), k=1+(st.mass-1)*.45, L=2.7, a=L/2;
+  const slipNow=Math.atan2(side,u);
+  const maxSteer=Math.min(.5*st.turn/2.15,Math.atan(L*grip*9.81/(u*u))+.085);
+  const delta=P.steer*maxSteer+clamp(slipNow,-.45,.45)*(Math.abs(slipNow)>.1?.55:0); /* counter-steer help */
+  const af=Math.atan2(side+a*P.yr,u)-delta, ar=Math.atan2(side-a*P.yr,u);
+  const Ff=-grip*9.81*wf*tyre(af);
+  /* power uses up rear grip; the handbrake takes most of it */
+  const used=Math.min(1,drive/Math.max(1,limit));
+  const Fr=-grip*9.81*wr*1.14*tyre(ar)*(hand?.38:1-used*used*(.34-st.grip*.016));
+  side+=(Ff+Fr)*dt; /* rotating the velocity into the new heading next step supplies the turning term */
+  P.yr+=(a*Ff-a*Fr)/(a*a*k)*dt;
+  if(Math.abs(slipNow)>.55)P.yr*=Math.exp(-3.5*dt); /* stops a slide turning into a spin */
+  if(!hand&&Math.abs(slipNow)>.18){const help=1-.8*Math.abs(P.steer);P.yr*=Math.exp(-2.2*help*dt);side*=Math.exp(-1.2*help*dt)}
+  /* at walking pace and in reverse, follow the wheels */
+  const low=clamp((Math.abs(v)-3)/5,0,1)*(v<0?0:1);
+  if(low<1){const yk=v*Math.tan(delta)/L;P.yr=yk+(P.yr-yk)*low;side*=low+(1-low)*Math.exp(-10*dt)}
+  const slide=Math.abs(Math.atan2(side,u));
+  if(!P.drift){if(v>12&&(slide>.16||hand&&Math.abs(P.steer)>.3))P.drift=Math.sign(P.yr)||1;P.settle=0}
+  else{P.settle=slide<.09&&!hand?P.settle+dt:0;if(P.settle>.25||v<9)P.drift=0}
+ }else{P.yr*=1-dt*.5;P.ax=0}
+ P.vx=fx*v+fz*side;P.vz=fz*v-fx*side;P.h+=P.yr*dt;
+ P.x+=P.vx*dt;P.z+=P.vz*dt;P.slip=Math.abs(side);
  /* vertical */
  const gh=groundH(P.x,P.z,P.y);
  if(P.y<=gh+.02&&P.vy<=(gh-P.y)/dt+.5){const nvy=Math.max(0,(gh-P.y)/dt);if(P.air>.45){const pts=Math.round(P.air*600);thud(12);P.hv-=2.2;P.shake=.5;buzz(35);flash('BIG AIR +'+pts);if(mode==='stunt')R.score+=pts;R.earn+=Math.round(pts/20)}P.y=gh;P.vy=Math.min(nvy,14);P.air=0}
@@ -119,13 +142,13 @@ function physics(dt){
  /* drift scoring */
  if(P.drift&&P.slip>5&&av>15&&!air&&(!off||mode==='drift')){R.combo+=P.slip*av*dt*.6}
  else if(R.combo>0&&!P.drift){if(R.combo>60){const n=Math.round(R.combo);if(mode==='drift')R.score+=n;R.earn+=Math.round(n/40);flash('DRIFT +'+n)}R.combo=0}
- const kmh=Math.abs(v)*3.6;P.gear=v<-1?'R':kmh<2?'N':Math.min(7,1+Math.floor(kmh/50));
- P.rpm=typeof P.gear==='number'?clamp(P.gear===7?(kmh-300)/80+.6:(kmh%50)/50*.65+.3,0,1):gas?.6:.12;
+ P.gear=v<-1?'R':Math.abs(v)<.6?'N':P.g+1;
+ P.rpm=typeof P.gear==='number'?clamp(Math.abs(v)/(st.top*GEARS[P.g]),.25,1):gas?.6:.12;
  P.v=v}
 
 function traffics(dt){
  for(const a of rivals){if(R.count>0)break;const r=steerRival(a,dt);
-  const gap=a.s-(R.s0+P1.prog),band=clamp(1-gap/900,.9,1.08),want=Math.min(r.cap,a.top*clamp(1-r.turn*DIFF[S.diff].corner,.55,1)*band);
+  const gap=a.s-(R.s0+P1.prog),band=clamp(1-gap/900,.9,1.08),want=Math.min(r.cap,Math.sqrt(400/Math.max(r.turn,.01))*(DIFF[S.diff].pace),a.top*clamp(1-r.turn*DIFF[S.diff].corner,.55,1)*band);
   a.m.setBrake(want<a.v-2);a.v+=clamp(want-a.v,-30*dt,a.acc*Math.max(.25,1-a.v/a.top)*dt);a.s+=a.v*dt;a.off=clamp(a.off+a.kick*dt,-HW+1.5,HW-1.5);a.kick*=1-Math.min(1,dt*3);moveRail(a,dt);
   R.cps.forEach((c,i)=>{if(a.split[i]===undefined&&a.s>=c)a.split[i]=R.t});
   if(!a.fin&&a.s>=R.cps[R.cps.length-1])a.fin=R.t}
@@ -139,7 +162,7 @@ function traffics(dt){
   let tx=P1.x+P1.vx*lead+Math.cos(P1.h)*flank,tz=P1.z+P1.vz*lead-Math.sin(P1.h)*flank;
   if(d>45){const ci=c.s/STEP,pi2=P1.idx,diff=((pi2-ci+N*1.5)%N)-N/2,q=at(c.s+Math.sign(diff)*25,0);tx=q.x;tz=q.z}
   const want=Math.atan2(tx-c.x,tz-c.z),dh=Math.atan2(Math.sin(want-c.h),Math.cos(want-c.h));c.h+=clamp(dh,-2.6*dt,2.6*dt);
-  let top=Math.min(P1.st.top*(DIFF[S.diff].cop+(R.t>30?.05:0)),80)*(d>150?1.2:1);if(d<40)top=Math.min(top,Math.abs(P1.v||0)+Math.max(0,d-3.5)*1.2);c.v+=clamp((Math.abs(dh)>1?Math.min(20,top):top)-c.v,-70*dt,16*dt);
+  let top=Math.min(P1.st.top*(DIFF[S.diff].cop+(R.t>30?.05:0)),80)*(d>150?1.2:1);if(d<40)top=Math.min(top,Math.abs(P1.v||0)+Math.max(0,d-3.5)*1.2);c.v+=clamp((Math.abs(dh)>1?Math.min(20,top):top)-c.v,-35*dt,9*dt);
   if(d>330){const q=at(P1.idx*STEP-90,0);c.x=q.x;c.z=q.z;c.h=q.h;c.v=30}
   c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;syncCop(c);if(d<8)hit({x:c.x,z:c.z,r:1.3},false,c);
   c.m.lights.forEach((l,i)=>l.visible=(performance.now()/160|0)%2===i)}
