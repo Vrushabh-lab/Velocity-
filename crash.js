@@ -28,7 +28,7 @@ function track(a){const i=nearestAny(a.x,a.z),p=path[i],dx=a.x-p.x,dz=a.z-p.z;
  a.s+=wrap(i*STEP+dx*p.tx+dz*p.tz-a.s);return{p,off:-dx*p.tz+dz*p.tx}}
 
 function driveRival(a,dt){wake(a);const r=steerRival(a,dt),gap=a.s-(R.s0+P1.prog),band=clamp(1-gap/900,.9,1.08);
- const hurt=1-.03*(a.dm?a.dm.lv:0),want=Math.min(r.cap,Math.sqrt(400/Math.max(r.turn,.01))*DIFF[S.diff].pace,a.top*hurt*clamp(1-r.turn*DIFF[S.diff].corner,.55,1)*band);
+ const hurt=1-.03*(a.dm?a.dm.lv:0),want=Math.min(r.cap,Math.sqrt((a.lat||400)/Math.max(r.turn,.01))*DIFF[S.diff].pace,a.top*hurt*clamp(1-r.turn*DIFF[S.diff].corner,.55,1)*band);
  let fx=Math.sin(a.h),fz=Math.cos(a.h),v=a.vx*fx+a.vz*fz,side=a.vx*fz-a.vz*fx;
  a.stun=Math.max(0,a.stun-dt);const look=8+Math.abs(v)*.4,q=at(a.s+look,a.off),dh=Math.atan2(Math.sin(Math.atan2(q.x-a.x,q.z-a.z)-a.h),Math.cos(Math.atan2(q.x-a.x,q.z-a.z)-a.h));
  if(!a.stun){a.yr+=(clamp(dh*Math.max(6,v)*2.4/look,-2.2,2.2)-a.yr)*Math.min(1,dt*8);

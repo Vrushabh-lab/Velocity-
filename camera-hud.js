@@ -72,7 +72,7 @@ function hud(dt){
  lamps();R.msgT-=dt;put('msg','text',R.msgT>0?R.msg:'');
  if((hudT-=dt)>0)return;hudT=.1;
  const L=[];if(mode!=='free')L.push(fmt(R.t));
- if(rivals.length)L.push('POS '+position()+'/4');
+ if(rivals.length)L.push('POS '+position()+'/'+(rivals.length+1));
  if(mode==='circuit')L.push('LAP '+Math.min(2,1+(R.cp/8|0))+'/2');
  if(R.cps.length)L.push((mode==='speed'?'TRAP ':'CP ')+R.cp+'/'+R.cps.length);
  let line='';if(mode==='drift')line=Math.round(R.score)+(R.combo>0?' +'+Math.round(R.combo):'')+' · '+Math.max(0,60-R.t|0)+'s';

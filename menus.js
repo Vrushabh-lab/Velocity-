@@ -11,7 +11,7 @@ function toMenu(){if(R&&mode==='free'&&R.earn){save.credits+=R.earn;save.xp+=R.e
 function showMain(){toMenu();const next=CAREER[save.career];
  overlay(`<h1>PROJECT <b>VELOCITY</b></h1><p class="sub">Level ${level()} · ${save.credits} credits · ${CARS[save.car].n}</p>`,[
   ['Play',()=>next?start(next,save.career):start('circuit'),'go',next?'Career: '+MODES[next].n:'Circuit Race'],
-  ['Free Roam',()=>start('free')],['Career',showCareer,'',save.career+'/'+CAREER.length+' events'],['Garage',()=>showGarage(save.car)],['Challenges',showChallenges],['Settings',()=>showSettings(showMain)]])}
+  ['Wanted List',showWanted,'go',save.beaten>=15?'Most Wanted':'Target #'+(15-save.beaten)],['Free Roam',()=>start('free')],['Career',showCareer,'',save.career+'/'+CAREER.length+' events'],['Garage',()=>showGarage(save.car)],['Challenges',showChallenges],['Settings',()=>showSettings(showMain)]])}
 function showCareer(){toMenu();overlay(head('Career'),CAREER.map((m,i)=>[(i+1)+'. '+MODES[m].n,()=>start(m,i),i===save.career?'go':'',i<save.career?'Completed ✓':i===save.career?'Earn 1★ to advance':'Locked',i>save.career]).concat([['Back',showMain]]))}
 function showChallenges(){toMenu();overlay(head('Challenges'),Object.keys(MODES).filter(k=>k!=='free').map(k=>{const b=save.best[k];return[MODES[k].n,()=>start(k),'',MODES[k].d+' '+'★'.repeat(save.stars[k]||0)+(b?' · Best '+(k==='trial'||k==='circuit'||k==='street'?fmt(b):b):'')]}).concat([['Back',showMain]]))}
 function showGarage(i){toMenu();showMenuCar(i);const c=CARS[i],st=fullStats(i),own=save.owned.includes(i),u=save.up[i]||{e:0,g:0,n:0};
