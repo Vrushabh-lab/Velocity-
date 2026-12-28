@@ -1,6 +1,6 @@
 /* ---------- game state ---------- */
 let state='menu',mode='free',careerIdx=-1,P1=null,rivals=[],traffic=[],cops=[],camMode=0,R=null,menuCar=null,menuCarKey='';
-function stats(i){const c=CARS[i],u=save.up[i]||{e:0,g:0,n:0};return{brake:c.brake,mass:c.mass,slide:c.slide,spring:c.spring,top:c.top*(1+u.e*.045),acc:c.acc*(1+u.e*.08),grip:c.grip*(1+u.g*.1),turn:c.turn*(1+u.g*.035),nitro:1+u.n*.25}}
+function stats(i){const c=CARS[i],u=Object.assign({e:0,t:0,s:0,g:0,b:0,n:0,a:0},save.up[i]);return{brake:c.brake*(1+u.b*.08),bl:u.b,tl:u.t,mass:c.mass,slide:c.slide,spring:c.spring*(1+u.s*.1),top:c.top*(1+u.e*.045+u.a*.015),acc:c.acc*(1+u.e*.08),grip:c.grip*(1+u.g*.1+u.a*.02),turn:c.turn*(1+u.g*.035+u.s*.03),nitro:1+u.n*.25}}
 const fullStats=i=>powertrain(i,stats(i),(save.up[i]||{}).e||0);
 const paintOf=i=>save.paint[i]!==undefined?save.paint[i]:CARS[i].col;
 function freeCar(m){scene.remove(m.root);m.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isSprite)o.material.dispose()});m.paint.dispose();m.tail.dispose()}
@@ -74,7 +74,7 @@ function solvePower(top,t100,limit){let lo=50,hi=3000;
   if(t>t100)lo=pw;else hi=pw}
  return hi}
 const T100=[5,4.3,3.7,3.2,2.6];
-function powertrain(i,st,level){st.t100=T100[i]*(1-.06*level);st.mu=.75+st.grip*.065;st.limit=st.mu*9.81*.9;st.power=solvePower(st.top,st.t100,st.limit);return st}
+function powertrain(i,st,level){st.t100=(CARS[i].t100||T100[i])*(1-.06*level)*(1-.02*(st.tl||0));st.mu=.75+st.grip*.065;st.limit=st.mu*9.81*.9;st.power=solvePower(st.top,st.t100,st.limit);return st}
 /* tyre force against slip angle: rises, peaks near 7 degrees, then slowly falls away */
 function tyre(a){const f=a/.12,m=Math.abs(f);return m<1?f*(1.5-.5*f*f):Math.sign(f)*Math.max(.82,1-(m-1)*.07)}
 
@@ -93,12 +93,12 @@ function physics(dt){
  /* gearbox */
  if(typeof P.g!=='number'){P.g=0;P.cut=0;P.ax=0}
  P.cut=Math.max(0,P.cut-dt);
- if(!P.cut){if(P.g<5&&v>st.top*GEARS[P.g]*.93){P.g++;P.cut=.16}else if(P.g>0&&v<st.top*GEARS[P.g-1]*.72){P.g--;P.cut=.08}}
+ if(!P.cut){if(P.g<5&&v>st.top*GEARS[P.g]*.93){P.g++;P.cut=.16*(1-.22*(st.tl||0))}else if(P.g>0&&v<st.top*GEARS[P.g-1]*.72){P.g--;P.cut=.08}}
  if(!air){
   const grip=st.mu*wet*(off?.65:1), limit=st.limit*wet*(off?.65:1);let drive=0;const v0=v;
   if(v>-.5&&(gas||P.boost)){drive=P.cut?0:Math.min(limit,gearPull(st.power,st.top,Math.max(0,v),P.g)*(P.boost?1.8:P.throttle));if(!hand)drive*=1-clamp((Math.abs(Math.atan2(side,Math.max(6,v)))-.16)*2,0,.4); /* traction control */v+=drive*dt}
   else if(gas&&v<0)v=Math.min(0,v+st.brake*.35*dt);
-  if(br){if(v>.5)v=Math.max(0,v-Math.min(st.brake*.34,grip*9.81*1.05)*dt);else v=Math.max(-16,v-6*dt)}
+  if(br){if(v>.5)v=Math.max(0,v-Math.min(st.brake*.34,grip*9.81*(1.05+.05*(st.bl||0)))*dt);else v=Math.max(-16,v-6*dt)}
   if(R.done)v-=clamp(v,-1,1)*14*dt;
   const roll=(.15+dragK(st.power,st.top)*v*v+(off?2+av*.08:0)+(!gas&&!br?.9:0)+(hand?3:0))*dt;
   v-=Math.sign(v)*Math.min(Math.abs(v),roll);

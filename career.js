@@ -59,11 +59,11 @@ finish=function(){
  flash(win?'WIN!':'DEFEAT',1.4);beep(win?990:220);
  const m=mode,ci=careerIdx;
  setTimeout(()=>{if(!R||!R.done||state!=='drive')return;state='result';
-  overlay(`<h2>${win?'Victory':'Defeat'}: #${rankOf(i)} ${ENAME[type]}</h2><p class="sub">${res}<br><i>${win?'"Fine. You drive better than you look."':'"Come back when you can keep up."'} \u2014 ${WANTED[i][0]}</i><br>+${cr} credits${extra}</p>`,
+  overlay(`<h2>${win?'Victory':'Defeat'}: #${rankOf(i)} ${ENAME[type]}</h2><p class="sub">${res}<br><i>${win?'"Fine. You drive better than you look."':'"Come back when you can keep up."'} \u2014 ${WANTED[i][0]}</i><br>+${cr} credits${extra}${EV&&EV.note||''}</p>`,
   [[win?'Continue':'Try again',win?showWanted:()=>start(m,ci),'go'],['Wanted List',showWanted],['Main menu',showMain]],el=>{if(win&&type==='show')confetti(el)})},1400)};
 
 function briefing(i,k){const [n,car,d,,,,intro]=WANTED[i],type=eventType(i,k),T=tierOf(i),show=type==='show';
- toMenu();overlay(`<h2>#${rankOf(i)} ${n}</h2><p class="sub">${car} · difficulty ${d}/10<br>${intro}${show?'<br><i>"One on one. Two laps. Do not waste my night."</i>':''}<br><br><b>${ENAME[type]}</b>: ${goalText(type,d)}<br>${show?'Entry '+FEE[T]+' · Prize '+PURSE[T]+' · Bounty +'+WANTED[i][3]:'Prize '+PRIZE[T]+' (replays pay 35%)'}</p>`,
+ toMenu();overlay(`<h2>#${rankOf(i)} ${n}</h2><p class="sub">${car} · difficulty ${d}/10<br>${intro}${show?'<br><i>"One on one. Two laps. Do not waste my night."</i><br><b>Wager: your '+CARS[save.car].n+' against the '+car+'. The loser hands over the car.</b>':''}<br><br><b>${ENAME[type]}</b>: ${goalText(type,d)}<br>${show?'Entry '+FEE[T]+' · Prize '+PURSE[T]+' · Bounty +'+WANTED[i][3]:'Prize '+PRIZE[T]+' (replays pay 35%)'}</p>`,
   [['Start',()=>start(EMODE[type],'w'+i+':'+k),'go'],['Back',showWanted]])}
 
 function showWanted(){toMenu();
