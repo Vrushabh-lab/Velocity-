@@ -73,12 +73,13 @@ function hud(dt){
  if((hudT-=dt)>0)return;hudT=.1;
  const L=[];if(mode!=='free')L.push(fmt(R.t));
  if(rivals.length)L.push('POS '+position()+'/'+(rivals.length+1));
- if(mode==='circuit')L.push('LAP '+Math.min(2,1+(R.cp/8|0))+'/2');
+ if(mode==='circuit')L.push('LAP '+Math.min(R.laps,1+(R.cp/8|0))+'/'+R.laps);
  if(R.cps.length)L.push((mode==='speed'?'TRAP ':'CP ')+R.cp+'/'+R.cps.length);
  let line='';if(mode==='drift')line=Math.round(R.score)+(R.combo>0?' +'+Math.round(R.combo):'')+' · '+Math.max(0,60-R.t|0)+'s';
  if(mode==='stunt')line=R.score+' PTS · '+Math.max(0,75-R.t|0)+'s';
  if(mode==='police')line='🚨 '+Math.max(0,Math.ceil(60-R.t))+'s · BUST '+Math.round(R.bust*100)+'%';
  if(mode==='free')line='FREE ROAM · '+save.credits+' CR'+(R.combo>60?' · +'+Math.round(R.combo):'');
+ if(EV&&EV.hud)line=EV.hud();
  $('info').innerHTML=`<div>${L.join(' &nbsp; ')}</div><div class="big">${line}</div>`;
  mapC.clearRect(0,0,200,200);mapC.drawImage(mapBase,0,0);
  if(R.cps.length&&R.cp<R.cps.length){const p=at(R.cps[R.cp],0);dot(p.x,p.z,'#19e3ff',7)}
