@@ -1,0 +1,76 @@
+/* ---------- police pursuit ----------
+   Used by Police Chase (starts hot) and Free Roam (patrols that spot speeding). */
+const COPS=[0,2,2,3,4,4,5], CTOP=[0,.84,.88,.92,.96,1,1.04];
+const RADIO=['','All units, one street racer on the loop.','Backup is joining. Box him in.','Set up a roadblock ahead.','Spike strips authorised.','Air unit is overhead.','Every unit. Stop that car.'];
+let PU=null;
+const onPolice=()=>mode==='police'||mode==='free';
+const prop=(w,h,d,col,x,y,z,parent)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);parent.add(m);return m};
+function group(s,off){const g=new THREE.Group(),p=at(s,off);g.position.set(p.x,0,p.z);g.rotation.y=p.h;scene.add(g);return{g,x:p.x,z:p.z,s}}
+const drop=o=>{scene.remove(o.g);o.g.traverse(m=>{if(m.geometry){m.geometry.dispose();m.material.dispose()}})};
+function newCop(s,off){const p=at(s,off),c={m:buildCar(CARS[1],0x16181d,true),x:p.x,z:p.z,h:p.h,v:0,s,vx:0,vz:0,yr:0,stun:0,off,out:false};syncBody(c);cops.push(c);return c}
+const radio=t=>{flash('RADIO: '+t,2.6);beep(420)};
+function chase(){PU.on=true;PU.t=0;PU.heat=1;PU.cool=0;PU.block=20;PU.spike=30;PU.kills=0;PU.pts=0;R.bust=0;radio(RADIO[1])}
+
+function drivePolice(dt){if(!PU||R.count>0)return;const P=P1,ps=nearestAny(P.x,P.z)*STEP,pv=P.vx*Math.sin(P.h)+P.vz*Math.cos(P.h),dirP=Math.sign(wrap(at(ps,0).h-P.h)===0?1:Math.cos(P.h-at(ps,0).h))||1;
+ const H=PU.on?PU.heat:1,active=cops.filter(c=>!c.out&&!c.parked);
+ /* reinforcements always arrive from well out of reach */
+ if(PU.on&&active.length<COPS[H]&&(PU.wait-=dt)<=0){PU.wait=6;newCop(ps-dirP*(170+Math.random()*60),(Math.random()-.5)*8)}
+ let n=0;for(const c of cops){const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz);c.d=d;
+  if(!c.out&&!c.parked){c.s=nearestAny(c.x,c.z)*STEP;let tx,tz,top;
+   const gap=wrap(ps-c.s),way=PU.on?Math.sign(gap)||1:1;
+   if(PU.on&&d<45){const lead=Math.min(d/35,1),side=[-3.2,3.2,0,-1.6,1.6][n%5],ahead=n%3===2?9:0;
+    tx=P.x+P.vx*lead+Math.cos(P.h)*side+Math.sin(P.h)*ahead;tz=P.z+P.vz*lead-Math.sin(P.h)*side+Math.cos(P.h)*ahead;top=Math.abs(pv)+4+d*.6}
+   else{const q=at(c.s+way*22,c.off);tx=q.x;tz=q.z;top=PU.on?99:17}
+   n++;top=Math.min(top,PU.on?CTOP[H]*Math.min(P.st.top,85):17);
+   const dh=Math.atan2(Math.sin(Math.atan2(tx-c.x,tz-c.z)-c.h),Math.cos(Math.atan2(tx-c.x,tz-c.z)-c.h));if(Math.abs(dh)>1)top=Math.min(top,14);
+   let fx=Math.sin(c.h),fz=Math.cos(c.h),v=c.vx*fx+c.vz*fz,side=c.vx*fz-c.vz*fx;c.stun=Math.max(0,c.stun-dt);
+   if(c.stun){c.yr*=Math.exp(-1.5*dt);v*=Math.exp(-.3*dt)}else{c.yr+=(clamp(dh*3,-2,2)*clamp(Math.abs(v)/5,.3,1)-c.yr)*Math.min(1,dt*8);v+=clamp(top-v,-30*dt,(6+H*.6)*dt)}
+   side*=Math.exp(-(c.stun?2:7)*dt);c.h+=c.yr*dt;c.vx=fx*v+fz*side;c.vz=fz*v-fx*side;c.v=v;c.x+=c.vx*dt;c.z+=c.vz*dt;
+   const i=nearestAny(c.x,c.z),p=path[i],off=-(c.x-p.x)*p.tz+(c.z-p.z)*p.tx,over=Math.abs(off)-HW;if(over>0){c.x+=p.tz*Math.sign(off)*over;c.z-=p.tx*Math.sign(off)*over}
+   /* a unit left far behind is withdrawn and replaced */
+   if(d>380){removeCar(c);c.gone=true;continue}
+   c.m.wheels.forEach(w=>w.rotation.x+=v*dt/.42)}
+  else{c.vx*=Math.exp(-2*dt);c.vz*=Math.exp(-2*dt);c.yr*=Math.exp(-2*dt);c.x+=c.vx*dt;c.z+=c.vz*dt;c.h+=c.yr*dt}
+  if(d<8){const hard=Math.hypot(P.vx-c.vx,P.vz-c.vz);if(!PU.on&&hard>3)chase();collide(P,c,P.st.mass,c.parked?2.5:1.4)}
+  if(!c.out&&c.dm&&c.dm.lv>=3){c.out=true;PU.kills++;PU.pts+=500;radio('Unit down!')}
+  syncBody(c)}
+ cops=cops.filter(c=>!c.gone);
+ for(let i=0;i<cops.length;i++)for(let j=i+1;j<cops.length;j++)if(!cops[i].parked&&!cops[j].parked)collide(cops[i],cops[j],1.4,1.4)}
+
+function policeRules(dt){if(!PU)return;const P=P1,sp=Math.hypot(P.vx,P.vz),ps=nearestAny(P.x,P.z)*STEP,near=o=>Math.hypot(o.x-P.x,o.z-P.z);
+ if(!PU.on){if(cops.some(c=>near(c)<45)&&sp>31)chase();return}
+ PU.t+=dt;const heat=Math.min(6,1+(PU.t/35|0));if(heat>PU.heat){PU.heat=heat;radio(RADIO[heat])}PU.pts+=dt*40*PU.heat;
+ const dirP=Math.sign(Math.cos(P.h-at(ps,0).h))||1;
+ if(PU.heat>=3&&(PU.block-=dt)<=0){PU.block=28;cops.filter(c=>c.parked).forEach(c=>{removeCar(c);c.gone=true});cops=cops.filter(c=>!c.gone);
+  /* one side of the road is always left open */
+  const side=Math.random()<.5?-1:1;for(const k of[.8,3.6]){const c=newCop(ps+dirP*210,side*k*1.7);c.parked=true;c.h+=Math.PI/2;syncBody(c)}radio('Roadblock ahead of the suspect.')}
+ if(PU.heat>=4&&(PU.spike-=dt)<=0){PU.spike=22;if(PU.strip)drop(PU.strip);const side=Math.random()<.5?-1:1,o=group(ps+dirP*170,side*HW/2);prop(HW-1,.12,1,0xb9c0c8,0,.08,0,o.g);PU.strip=o}
+ if(PU.strip&&near(PU.strip)<HW/2&&P.y<.3&&!P.spiked){const st=P.st;P.spiked={t:7,mu:st.mu,top:st.top};st.mu*=.62;st.top*=.65;flash('TYRES SPIKED',1.5);drop(PU.strip);PU.strip=null}
+ if(P.spiked&&(P.spiked.t-=dt)<=0){P.st.mu=P.spiked.mu;P.st.top=P.spiked.top;P.spiked=null}
+ if(PU.heat>=5&&!PU.heli){const g=new THREE.Group();prop(2,1.6,5,0x1c2430,0,0,0,g);PU.rotor=prop(10,.1,.5,0x333333,0,1.2,0,g);prop(.4,.4,4,0x1c2430,0,.2,-4,g);g.position.set(P.x,22,P.z-30);scene.add(g);PU.heli={g}}
+ if(PU.heli){const g=PU.heli.g,k=Math.min(1,dt*1.2);g.position.x+=(P.x-g.position.x)*k;g.position.z+=(P.z-g.position.z)*k;g.rotation.y=P.h;PU.rotor.rotation.y+=dt*25}
+ for(const b of PU.breakers)if(!b.used&&near(b)<5&&sp>12){b.used=true;b.g.rotation.z=1.4;let k=0;for(const c of cops)if(!c.out&&Math.hypot(c.x-b.x,c.z-b.z)<40){c.out=true;k++}PU.kills+=k;PU.pts+=1000+k*500;flash('PURSUIT BREAKER',1.6);thud(1)}
+ const seen=cops.some(c=>!c.out&&!c.parked&&Math.hypot(c.x-P.x,c.z-P.z)<120);PU.hid=PU.hides.some(h=>near(h)<7)&&sp<6;
+ /* inside a hideout you are lost to everyone beyond 30 m, helicopter included */
+ const visible=PU.hid?cops.some(c=>!c.out&&!c.parked&&near(c)<30):seen||!!PU.heli&&sp>8;
+ PU.cool=visible?0:PU.cool+dt/(PU.hid?5:14);
+ const close=cops.some(c=>!c.out&&near(c)<8);R.bust=clamp(R.bust+(close&&sp<7?dt/3.5:-dt/4),0,1);
+ if(R.bust>=1)endPursuit(false);else if(PU.cool>=1)endPursuit(true)}
+
+function endPursuit(ok){const heat=PU.heat,pts=Math.round(PU.pts),s=save.pur;PU.on=false;s[0]++;s[ok?1:2]++;s[3]=Math.max(s[3],heat);
+ let text;if(ok){const cr=heat*600+PU.kills*150;save.bounty+=pts;save.credits+=cr;text='ESCAPED! +'+cr+' CR · BOUNTY +'+pts}else{const fine=Math.min(save.credits,heat*300);save.credits-=fine;text='BUSTED · FINE '+fine+' CR'}
+ persist();flash(text,3);R.heatEnd=heat;if(mode==='police')finish();else{clearPolice();setupPolice()}}
+
+function clearPolice(){cops.forEach(removeCar);cops=[];if(!PU)return;if(P1&&P1.spiked){P1.st.mu=P1.spiked.mu;P1.st.top=P1.spiked.top;P1.spiked=null}
+ [...PU.breakers,...PU.hides,PU.strip,PU.heli].forEach(o=>o&&drop(o));PU=null}
+function setupPolice(){const L=path.len,s0=R.s0;PU={on:false,heat:1,wait:0,pts:0,
+  breakers:[.18,.52,.81].map((f,i)=>{const o=group(s0+L*f,(i%2?1:-1)*(HW-2));for(const x of[-1.5,1.5])prop(.4,5,.4,0x8a5a2b,x,2.5,0,o.g);prop(4.5,2,1.5,0xc0392b,0,5.6,0,o.g);return o}),
+  hides:[.3,.64,.93].map((f,i)=>{const o=group(s0+L*f,(i%2?-1:1)*(HW-3));prop(7,.06,9,0x1f9d55,0,.05,0,o.g);return o})};
+ if(mode==='police'){chase();newCop(s0-40,-4);newCop(s0-60,4)}else{newCop(s0+L*.25,4);newCop(s0+L*.7,-4)}}
+function policeHud(){if(!PU||!PU.on)return'';const d=Math.min(...PU.hides.map(h=>Math.hypot(h.x-P1.x,h.z-P1.z)));
+ return'🚨 HEAT '+PU.heat+(R.bust>0?' · BUST '+Math.round(R.bust*100)+'%':'')+(PU.cool>0?' · ESCAPING '+Math.round(PU.cool*100)+'%':'')+' · HIDEOUT '+Math.round(d)+' m'}
+
+const beforePolice=start;
+start=function(m,ci){clearPolice();beforePolice(m,ci);if(state!=='menu'&&onPolice()&&!EV){cops.forEach(removeCar);cops=[];setupPolice()}};
+const beforeMenu=toMenu;
+toMenu=function(){clearPolice();beforeMenu()};

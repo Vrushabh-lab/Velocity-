@@ -152,16 +152,7 @@ function traffics(dt){
   if(!a.fin&&a.s>=R.cps[R.cps.length-1])a.fin=R.t}
  for(const a of traffic)driveTraffic(a,dt);
  if(R.count<=0)carContacts();
- for(const c of cops){if(R.count>0)break;const dx=P1.x-c.x,dz=P1.z-c.z,d=Math.hypot(dx,dz);
-  c.s=nearestAny(c.x,c.z)*STEP;const lead=Math.min(d/40,.8),flank=d>10?(c===cops[0]?-3.5:3.5):0;
-  let tx=P1.x+P1.vx*lead+Math.cos(P1.h)*flank,tz=P1.z+P1.vz*lead-Math.sin(P1.h)*flank;
-  if(d>45){const ci=c.s/STEP,pi2=P1.idx,diff=((pi2-ci+N*1.5)%N)-N/2,q=at(c.s+Math.sign(diff)*25,0);tx=q.x;tz=q.z}
-  const want=Math.atan2(tx-c.x,tz-c.z),dh=Math.atan2(Math.sin(want-c.h),Math.cos(want-c.h));c.h+=clamp(dh,-2.6*dt,2.6*dt);
-  let top=Math.min(P1.st.top*(DIFF[S.diff].cop+(R.t>30?.05:0)),80)*(d>150?1.2:1);if(d<40)top=Math.min(top,Math.abs(P1.v||0)+Math.max(0,d-3.5)*1.2);c.v+=clamp((Math.abs(dh)>1?Math.min(20,top):top)-c.v,-35*dt,9*dt);
-  if(d>330){const q=at(P1.idx*STEP-90,0);c.x=q.x;c.z=q.z;c.h=q.h;c.v=30}
-  c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;syncCop(c);if(d<8)hit({x:c.x,z:c.z,r:1.3},false,c);
-  c.m.lights.forEach((l,i)=>l.visible=(performance.now()/160|0)%2===i)}
- if(cops.length===2){const [a,b]=cops,dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz)||.01;if(d<3.5){a.x+=dx/d*(3.5-d)/2;a.z+=dz/d*(3.5-d)/2;b.x-=dx/d*(3.5-d)/2;b.z-=dz/d*(3.5-d)/2}}}
+ drivePolice(dt);}
 
 const fmt=t=>(t/60|0)+':'+(t%60).toFixed(2).padStart(5,'0');
 function position(){const me=R.s0+P1.prog;return 1+rivals.filter(a=>a.fin||a.s>me).length}
@@ -179,14 +170,14 @@ function rules(dt){
  if(mode==='drift'&&R.t>=60){R.score+=Math.round(R.combo);return finish()}
  if(mode==='stunt'&&R.t>=75)return finish();
  if(mode==='speed'&&R.t>=90)return finish();
- if(mode==='police'){if(R.t>30&&!R.heat){R.heat=1;flash('HEAT LEVEL 2');beep(330)}const near=cops.some(c=>Math.hypot(c.x-P1.x,c.z-P1.z)<8);R.bust=clamp(R.bust+(near&&Math.abs(P1.v)<12?dt/3:-dt/4),0,1);R.maxBust=Math.max(R.maxBust,R.bust);if(R.bust>=1||R.t>=60)return finish()}
+ if(onPolice())policeRules(dt);
  if(mode==='free'&&R.earn>=25){save.credits+=R.earn;save.xp+=R.earn;R.earn=0;persist()}}
 
 function finish(){
  R.done=true;let stars=0,result='';const M=MODES[mode];
  if(mode==='circuit'||mode==='street'){const pos=position();stars=4-pos;result='Position '+pos+' of 4 · '+fmt(R.t)}
  else if(mode==='trial'){stars=R.t<=M.medal[2]?3:R.t<=M.medal[1]?2:R.t<=M.medal[0]?1:0;result='Time '+fmt(R.t)}
- else if(mode==='police'){const ok=R.bust<1;stars=ok?(R.maxBust<.3?3:R.maxBust<.7?2:1):0;result=ok?'You escaped!':'BUSTED'}
+ else if(mode==='police'){const ok=R.bust<1;stars=ok?Math.min(3,R.heatEnd||1):0;result=ok?'You escaped!':'BUSTED'}
  else{const sc=mode==='speed'?(R.speeds.length===3?Math.round((R.speeds[0]+R.speeds[1]+R.speeds[2])/3):0):Math.round(R.score);stars=M.medal.filter(m=>sc>=m).length;result=mode==='speed'?(sc?'Average '+sc+' km/h':'Time ran out'):'Score '+sc;R.score=sc}
  const race=mode==='circuit'||mode==='street',cr=Math.round([100,500,900,1500][stars]*(race||mode==='police'?DIFF[S.diff].pay:1))+R.earn,xp=[50,300,500,800][stars];save.credits+=cr;save.xp+=xp;R.earn=0;
  if(stars){save.stars[mode]=Math.max(save.stars[mode]||0,stars);save.done++}

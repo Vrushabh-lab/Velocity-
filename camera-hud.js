@@ -77,7 +77,7 @@ function hud(dt){
  if(R.cps.length)L.push((mode==='speed'?'TRAP ':'CP ')+R.cp+'/'+R.cps.length);
  let line='';if(mode==='drift')line=Math.round(R.score)+(R.combo>0?' +'+Math.round(R.combo):'')+' · '+Math.max(0,60-R.t|0)+'s';
  if(mode==='stunt')line=R.score+' PTS · '+Math.max(0,75-R.t|0)+'s';
- if(mode==='police')line='🚨 '+Math.max(0,Math.ceil(60-R.t))+'s · BUST '+Math.round(R.bust*100)+'%';
+ if(onPolice())line=policeHud()||line;
  if(mode==='free')line='FREE ROAM · '+save.credits+' CR'+(R.combo>60?' · +'+Math.round(R.combo):'');
  if(EV&&EV.hud)line=EV.hud();
  $('info').innerHTML=`<div>${L.join(' &nbsp; ')}</div><div class="big">${line}</div>`;
