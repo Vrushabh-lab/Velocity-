@@ -28,6 +28,21 @@ function wake(a){if(a.vx!==undefined)return;a.h=a.m.root.rotation.y;a.vx=Math.si
 function track(a){const i=nearestAny(a.x,a.z),p=path[i],dx=a.x-p.x,dz=a.z-p.z;
  a.s+=wrap(i*STEP+dx*p.tx+dz*p.tz-a.s);return{p,off:-dx*p.tz+dz*p.tx}}
 
+/* other cars obey the same ramps and obstacles as the player */
+function npcRamp(a,dt){let y=a.y||0,vy=a.vy||0;const g=groundH(a.x,a.z,y);
+ if(y<=g+.02&&vy<=(g-y)/dt+.5){vy=Math.min(14,Math.max(0,(g-y)/dt));y=g}else{vy-=20*dt;y+=vy*dt;if(y<=g){y=g;vy=0}}
+ a.y=y;a.vy=vy;a.m.root.position.y=y}
+function npcSolids(a){if(a.y>2)return;
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=solids.get(cellKey(a.x+i*40,a.z+j*40));if(l)for(const o of l){if(Math.abs(o.x-a.x)>o.r+4||Math.abs(o.z-a.z)>o.r+4)continue;
+  for(const end of[1.25,-1.25]){const px=a.x+Math.sin(a.h)*end,pz=a.z+Math.cos(a.h)*end;
+   let dx=px-(o.box?clamp(px,o.x-o.r,o.x+o.r):o.x),dz=pz-(o.box?clamp(pz,o.z-o.r,o.z+o.r):o.z),d=Math.hypot(dx,dz),min=o.box?1.05:o.r+1.05;
+   if(d>=min)continue;
+   /* a point inside a box leaves by the nearest face */
+   if(o.box&&!d){const ex=o.r-Math.abs(px-o.x),ez=o.r-Math.abs(pz-o.z);dx=ex<ez?Math.sign(px-o.x)||1:0;dz=ex<ez?0:Math.sign(pz-o.z)||1;d=1;min=1+Math.min(ex,ez)+1.05}
+   d=d||1;
+   const nx=dx/d,nz=dz/d,into=a.vx*nx+a.vz*nz;a.x+=nx*(min-d);a.z+=nz*(min-d);
+   if(into<0){a.vx-=nx*into*1.15;a.vz-=nz*into*1.15;if(-into>6){a.stun=Math.min(1,-into*.05);damage(a,a.h,a.x,a.z,-into,px-nx,pz-nz,2)}}}}}}
+
 function driveRival(a,dt){wake(a);const r=steerRival(a,dt),gap=a.s-(R.s0+P1.prog),band=clamp(1-gap/900,.9,1.08);
  const hurt=1-.03*(a.dm?a.dm.lv:0),wet=S.rain?.72:1,want=Math.min(r.cap,Math.sqrt((a.lat||400)*wet/Math.max(r.turn,.01))*DIFF[S.diff].pace,a.top*hurt*clamp(1-r.turn*DIFF[S.diff].corner/wet,.55,1)*band);
  let fx=Math.sin(a.h),fz=Math.cos(a.h),v=a.vx*fx+a.vz*fz,side=a.vx*fz-a.vz*fx;
@@ -41,17 +56,17 @@ function driveRival(a,dt){wake(a);const r=steerRival(a,dt),gap=a.s-(R.s0+P1.prog
  /* a car left stranded or facing backwards is put back on its line */
  a.stuck=v<3&&R.t>3?a.stuck+dt:0;
  if(a.stuck>2.5){const p=at(a.s,a.off);Object.assign(a,{x:p.x,z:p.z,h:p.h,yr:0,stun:0,stuck:0,vx:Math.sin(p.h)*10,vz:Math.cos(p.h)*10})}
- a.m.wheels.forEach(w=>w.rotation.x+=v*dt/.42);syncBody(a)}
+ a.m.wheels.forEach(w=>w.rotation.x+=v*dt/.42);npcSolids(a);syncBody(a);npcRamp(a,dt)}
 
 /* traffic stays on its lane until it is hit hard, then slides freely for a moment */
 function driveTraffic(a,dt){
- if(a.loose>0){a.loose-=dt;const k=Math.exp(-1.4*dt);a.vx*=k;a.vz*=k;a.yr*=k;a.x+=a.vx*dt;a.z+=a.vz*dt;a.h+=a.yr*dt;syncBody(a);
+ if(a.loose>0){a.loose-=dt;const k=Math.exp(-1.4*dt);a.vx*=k;a.vz*=k;a.yr*=k;a.x+=a.vx*dt;a.z+=a.vz*dt;a.h+=a.yr*dt;npcSolids(a);syncBody(a);npcRamp(a,dt);
   if(a.loose<=0){const t=track(a);a.off=clamp(t.off,-HW+1,HW-1);a.v=0;a.vx=undefined}return}
  const h=a.m.root.rotation.y,dx=P1.x-a.x,dz=P1.z-a.z,ahead=dx*Math.sin(h)+dz*Math.cos(h),sd=Math.abs(dx*Math.cos(h)-dz*Math.sin(h)),stop=ahead>0&&ahead<28&&sd<2.8;
- a.off+=clamp(a.dir*4.5-a.off,-1.5*dt,1.5*dt);a.m.setBrake(stop);a.v+=clamp((stop?0:a.cruise)-a.v,-22*dt,6*dt);a.s+=a.v*a.dir*dt;moveRail(a,dt)}
+ a.off+=clamp(a.dir*4.5-a.off,-1.5*dt,1.5*dt);a.m.setBrake(stop);a.v+=clamp((stop?0:a.cruise)-a.v,-22*dt,6*dt);a.s+=a.v*a.dir*dt;moveRail(a,dt);npcRamp(a,dt)}
 
 /* two circles per car, impulse shared by mass, off-centre hits spin both cars */
-function collide(a,b,ma,mb){if(Math.abs(a.x-b.x)>6||Math.abs(a.z-b.z)>6||(a===P1&&a.y>2))return;
+function collide(a,b,ma,mb){if(Math.abs(a.x-b.x)>6||Math.abs(a.z-b.z)>6||Math.abs((a.y||0)-(b.y||0))>2)return;
  for(const ea of[1.25,-1.25])for(const eb of[1.25,-1.25]){
   const ax=a.x+Math.sin(a.h)*ea,az=a.z+Math.cos(a.h)*ea,bx=b.x+Math.sin(b.h)*eb,bz=b.z+Math.cos(b.h)*eb,dx=ax-bx,dz=az-bz,d=Math.hypot(dx,dz);
   if(d>=2.1||d<.01)continue;const nx=dx/d,nz=dz/d,pen=2.1-d,sh=mb/(ma+mb);
@@ -72,5 +87,5 @@ function carContacts(){const list=[...rivals,...traffic];
   if(a.dir!==undefined&&!(a.loose>0))a.vx=undefined}
  for(let i=0;i<rivals.length;i++){const a=rivals[i];if(a.vx===undefined)continue;
   for(const b of list.slice(i+1)){if(Math.abs(a.x-b.x)>6||Math.abs(a.z-b.z)>6)continue;wake(b);collide(a,b,1.2,1.2);if(b.dir!==undefined&&!(b.loose>0))b.vx=undefined}
-  syncBody(a)}
+  syncBody(a);a.m.root.position.y=a.y||0}
  if(P1.dm&&P1.dm.lv>=3&&Math.random()<.06)puff(P1.x+Math.sin(P1.h)*1.8,.9,P1.z+Math.cos(P1.h)*1.8,0x45474c,.9,1,.6)}

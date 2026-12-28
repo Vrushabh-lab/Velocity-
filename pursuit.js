@@ -40,7 +40,7 @@ function drivePolice(dt){if(!PU||R.count>0)return;const P=P1,ps=nearestAny(P.x,P
   else{c.vx*=Math.exp(-2*dt);c.vz*=Math.exp(-2*dt);c.yr*=Math.exp(-2*dt);c.x+=c.vx*dt;c.z+=c.vz*dt;c.h+=c.yr*dt}
   if(d<8){const hard=Math.hypot(P.vx-c.vx,P.vz-c.vz);if(!PU.on&&hard>3)chase();collide(P,c,P.st.mass,c.parked?2.5:UNITS[c.type].mass)}
   if(!c.out&&c.dm&&c.dm.lv>=3){c.out=true;PU.kills++;PU.pts+=500;radio('Unit down!')}
-  syncBody(c)}
+  if(!c.parked)npcSolids(c);syncBody(c);npcRamp(c,dt)}
  cops=cops.filter(c=>!c.gone);
  const blue=(performance.now()/160|0)%2===1;for(const c of cops)if(c.m.lights){c.m.lights[0].visible=c.out||!blue;c.m.lights[1].visible=c.out||blue;
   const g=c.m.glow2;g.visible=PU.on&&!c.out&&(S.time>0||S.rain);g.material.color.set(blue?0x1a4dff:0xff1a1a)}
