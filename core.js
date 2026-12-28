@@ -37,7 +37,7 @@ const CAREER=['trial','circuit','drift','speed','street','stunt','police','circu
 /* v2 keeps a backup copy. The v1 save is read once and never overwritten. */
 const KEY='pv_save_v2',BAK='pv_save_v2_bak',OLD='pv_save_v1',VER=2;
 let saveLocked=false;
-const DEF={v:2,lost:[],pur:[0,0,0,0],beaten:0,bounty:0,ev:[false,false,false],credits:1500,xp:0,car:0,owned:[0],up:{},paint:{},stars:{},best:{},career:0,done:0,
+const DEF={v:2,lost:[],pur:[0,0,0,0],prec:[0,0],beaten:0,bounty:0,ev:[false,false,false],credits:1500,xp:0,car:0,owned:[0],up:{},paint:{},stars:{},best:{},career:0,done:0,
  set:{preset:isTouch?1:2,scale:100,fps:true,sound:true,music:true,tilt:false,invert:false,time:0,rain:false,sens:100,camDist:100,camSpeed:100,shake:true,diff:1,steerMode:0,btnSize:100,btnAlpha:100,vibrate:true,autoRes:true,layout:{}}};
 const CTL=['tw','tl','tr','tg','tb','tn','th','tp','tc','tz'];
 let save=JSON.parse(JSON.stringify(DEF));
@@ -48,6 +48,7 @@ function cleanSave(raw){const s=obj(raw),d=JSON.parse(JSON.stringify(DEF)),t=obj
  for(const k of['credits','xp','career','done','bounty','beaten'])d[k]=Math.floor(num(s[k],d[k],0,1e9));
  d.beaten=Math.min(15,d.beaten);if(Array.isArray(s.ev))d.ev=[0,1,2].map(i=>s.ev[i]===true);
  if(Array.isArray(s.pur))d.pur=[0,1,2,3].map(i=>Math.max(0,+s.pur[i]||0));
+ if(Array.isArray(s.prec))d.prec=[0,1].map(i=>Math.floor(num(s.prec[i],0,0,1e9)));
  if(Array.isArray(s.owned))d.owned=[...new Set(s.owned.filter(i=>Number.isInteger(i)&&i>=0&&i<CARS.length))];
  if(!d.owned?.length)d.owned=[0];
  d.car=d.owned.includes(s.car)?s.car:d.owned[0];

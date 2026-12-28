@@ -3,7 +3,7 @@ let state='menu',mode='free',careerIdx=-1,P1=null,rivals=[],traffic=[],cops=[],c
 function stats(i){const c=CARS[i],u=Object.assign({e:0,t:0,s:0,g:0,b:0,n:0,a:0},save.up[i]);return{brake:c.brake*(1+u.b*.08),bl:u.b,tl:u.t,mass:c.mass,slide:c.slide,spring:c.spring*(1+u.s*.1),top:c.top*(1+u.e*.045+u.a*.015),acc:c.acc*(1+u.e*.08),grip:c.grip*(1+u.g*.1+u.a*.02),turn:c.turn*(1+u.g*.035+u.s*.03),nitro:1+u.n*.25}}
 const fullStats=i=>powertrain(i,stats(i),(save.up[i]||{}).e||0);
 const paintOf=i=>save.paint[i]!==undefined?save.paint[i]:CARS[i].col;
-function freeCar(m){scene.remove(m.root);m.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isSprite)o.material.dispose()});m.paint.dispose();m.tail.dispose();if(m.lights)m.lights.forEach(o=>o.material.dispose())}
+function freeCar(m){scene.remove(m.root);m.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isSprite)o.material.dispose()});m.paint.dispose();m.tail.dispose();if(m.lights)m.lights.forEach(o=>o.material.dispose());if(m.glow2)m.glow2.material.dispose()}
 function removeCar(c){if(c)freeCar(c.m)}
 
 function start(m,ci){
@@ -177,7 +177,7 @@ function finish(){
  R.done=true;let stars=0,result='';const M=MODES[mode];
  if(mode==='circuit'||mode==='street'){const pos=position();stars=4-pos;result='Position '+pos+' of 4 · '+fmt(R.t)}
  else if(mode==='trial'){stars=R.t<=M.medal[2]?3:R.t<=M.medal[1]?2:R.t<=M.medal[0]?1:0;result='Time '+fmt(R.t)}
- else if(mode==='police'){const ok=R.bust<1;stars=ok?Math.min(3,R.heatEnd||1):0;result=ok?'You escaped!':'BUSTED'}
+ else if(mode==='police'){const ok=R.bust<1;stars=ok?Math.min(3,R.heatEnd||1):0;result=(ok?'You escaped!':'BUSTED')+(R.sum?'<br>'+R.sum:'')}
  else{const sc=mode==='speed'?(R.speeds.length===3?Math.round((R.speeds[0]+R.speeds[1]+R.speeds[2])/3):0):Math.round(R.score);stars=M.medal.filter(m=>sc>=m).length;result=mode==='speed'?(sc?'Average '+sc+' km/h':'Time ran out'):'Score '+sc;R.score=sc}
  const race=mode==='circuit'||mode==='street',cr=Math.round([100,500,900,1500][stars]*(race||mode==='police'?DIFF[S.diff].pay:1))+R.earn,xp=[50,300,500,800][stars];save.credits+=cr;save.xp+=xp;R.earn=0;
  const old=save.best[mode];
