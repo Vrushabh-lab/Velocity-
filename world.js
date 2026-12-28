@@ -195,7 +195,7 @@ const finishG=new THREE.Group(),gridG=new THREE.Group();scene.add(finishG,gridG)
  const banner=new THREE.Mesh(new THREE.BoxGeometry(HW*2+2,1.4,.2),m);banner.position.y=8;finishG.add(banner);
  for(const x of[-HW-1,HW+1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.4,8.6,.4),mat(0x2a2f3a));p.position.set(x,4.3,0);finishG.add(p)}
  const line=new THREE.Mesh(new THREE.PlaneGeometry(HW*2,2.2).rotateX(-Math.PI/2),m);line.position.y=.13;finishG.add(line)})();
-function setupGrid(s0,slots){gridG.clear();const g=new THREE.PlaneGeometry(2.8,.25).rotateX(-Math.PI/2),m=new THREE.MeshBasicMaterial({color:0xffffff});
+function setupGrid(s0,slots){const prev=gridG.children[0];if(prev){prev.geometry.dispose();prev.material.dispose()}gridG.clear();const g=new THREE.PlaneGeometry(2.8,.25).rotateX(-Math.PI/2),m=new THREE.MeshBasicMaterial({color:0xffffff});
  for(const [ds,off] of slots){const p=at(s0+ds+3,off),o=new THREE.Mesh(g,m);o.position.set(p.x,.14,p.z);o.rotation.y=p.h;gridG.add(o)}gridG.visible=true}
 document.head.insertAdjacentHTML('beforeend','<style>#lamps{position:absolute;left:50%;top:14%;transform:translateX(-50%);display:flex;gap:12px;pointer-events:none}#lamps i{width:26px;height:26px;border-radius:50%;background:#222a;border:2px solid #000}#lamps i.r{background:#ff3b30;box-shadow:0 0 18px #ff3b30}#lamps i.g{background:#2ee66b;box-shadow:0 0 18px #2ee66b}.res{margin:6px auto;border-collapse:collapse}.res td{padding:3px 12px;text-align:left}.res .me{color:#19e3ff;font-weight:700}.conf{position:fixed;top:-12px;width:8px;height:14px;pointer-events:none;animation:fall 2.6s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}</style>');
 $('hud').insertAdjacentHTML('beforeend','<div id="lamps"><i></i><i></i><i></i></div>');
@@ -221,7 +221,7 @@ function steerRival(a,dt){const D=DIFF[S.diff],p=at(a.s+12,0),q=at(a.s+45,0),tur
  const bendNow=Math.abs(turn);return{turn:bendNow,cap}}
 
 /* checkpoint feedback: lap time and gap to the best rival */
-function cpNote(){let t=mode==='circuit'&&R.cp===8?'FINAL LAP · '+fmt(R.t):'CHECKPOINT '+R.cp;
+function cpNote(){let t=mode==='circuit'&&R.laps>1&&R.cp===8*(R.laps-1)?'FINAL LAP · '+fmt(R.t):'CHECKPOINT '+R.cp;
  if(rivals.length){const times=rivals.map(a=>a.split[R.cp-1]).filter(x=>x!==undefined);t+=times.length?' · +'+(R.t-Math.min(...times)).toFixed(1)+'s':' · LEADING'}flash(t,1.4)}
 function standings(){const end=R.cps[R.cps.length-1],rows=rivals.map((a,i)=>({n:['Blaze','Viper','Nova'][i],t:a.fin||R.t+Math.max(0,end-a.s)/Math.max(20,a.v),est:!a.fin}));
  rows.push({n:'You',t:R.t,me:true});rows.sort((a,b)=>a.t-b.t);

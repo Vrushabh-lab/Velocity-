@@ -35,6 +35,7 @@ function drivePolice(dt){if(!PU||R.count>0)return;const P=P1,ps=nearestAny(P.x,P
   if(!c.out&&c.dm&&c.dm.lv>=3){c.out=true;PU.kills++;PU.pts+=500;radio('Unit down!')}
   syncBody(c)}
  cops=cops.filter(c=>!c.gone);
+ const blue=(performance.now()/160|0)%2===1;for(const c of cops)if(c.m.lights){c.m.lights[0].visible=c.out||!blue;c.m.lights[1].visible=c.out||blue}
  for(let i=0;i<cops.length;i++)for(let j=i+1;j<cops.length;j++)if(!cops[i].parked&&!cops[j].parked)collide(cops[i],cops[j],1.4,1.4)}
 
 function policeRules(dt){if(!PU)return;const P=P1,sp=Math.hypot(P.vx,P.vz),ps=nearestAny(P.x,P.z)*STEP,near=o=>Math.hypot(o.x-P.x,o.z-P.z);

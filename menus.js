@@ -56,6 +56,8 @@ function showSettings(back,keep){const y=keep?$('menu').scrollTop:0,again=()=>sh
   opt('Music',S.music?'On':'Off',()=>S.music=!S.music),
   ['Back',back,'go']]);$('menu').scrollTop=y}
 function pause(){if(state!=='drive'||R.done)return;state='paused';clearInput();const m=mode,ci=careerIdx;
- const show=()=>overlay('<h2>Paused</h2>',[['Resume',resume,'go'],['Restart',()=>start(m,ci)],['Settings',()=>showSettings(show)],['Main menu',showMain]]);show()}
+ const sure=fn=>()=>wagerLive()?overlay(`<h2>Forfeit the Showdown?</h2><p class="sub">You will lose your ${CARS[save.car].n}. The entry fee is not returned.</p>`,[['Keep racing',resume,'go'],['Forfeit',fn]]):fn();
+ const show=()=>overlay('<h2>Paused</h2>',[['Resume',resume,'go'],['Restart',sure(()=>start(m,ci))],['Settings',()=>showSettings(show)],['Main menu',sure(showMain)]]);show()}
 function resume(){if(state!=='paused')return;state='drive';$('menu').classList.add('hide');$('hud').classList.remove('hide');if(isTouch)$('touch').classList.remove('hide');tiltBase=null;goFull();checkRotate()}
-$('rotq').onclick=showMain;
+/* the rotate screen covers the menu, so a live wager is confirmed by a second tap */
+$('rotq').onclick=()=>{const b=$('rotq');if(wagerLive()&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to forfeit your car';return}delete b.dataset.sure;b.textContent='Quit to menu';showMain()};

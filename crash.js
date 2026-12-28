@@ -17,7 +17,8 @@ function damage(o,h,px,pz,v,x,z,w){if(v<7)return 0;
  if(v>12)for(let i=0;i<5;i++)puff(x+Math.random()-.5,.9,z+Math.random()-.5,0xbfe8ff,.25,.35,.9);
  return up?lv:0}
 function playerDamage(v,x,z){const P=P1,up=damage(P,P.h,P.x,P.z,v,x,z,CARS[save.car].w);if(!up)return;
- if(!P.base)P.base={power:P.st.power,top:P.st.top};const k=1-[0,0,.03,.06,.1][up];P.st.power=P.base.power*k;P.st.top=P.base.top*(1-(1-k)/2);
+ /* while spiked, the unspiked top speed is kept in P.spiked.top */
+ if(!P.base)P.base={power:P.st.power,top:P.spiked?P.spiked.top:P.st.top};const k=1-[0,0,.03,.06,.1][up];P.st.power=P.base.power*k;const top=P.base.top*(1-(1-k)/2);if(P.spiked)P.spiked.top=top;P.st.top=top*(P.spiked?.65:1);
  flash(LNAME[up],1.2)}
 
 const along=s=>((s%path.len)+path.len)%path.len;
@@ -28,11 +29,11 @@ function track(a){const i=nearestAny(a.x,a.z),p=path[i],dx=a.x-p.x,dz=a.z-p.z;
  a.s+=wrap(i*STEP+dx*p.tx+dz*p.tz-a.s);return{p,off:-dx*p.tz+dz*p.tx}}
 
 function driveRival(a,dt){wake(a);const r=steerRival(a,dt),gap=a.s-(R.s0+P1.prog),band=clamp(1-gap/900,.9,1.08);
- const hurt=1-.03*(a.dm?a.dm.lv:0),want=Math.min(r.cap,Math.sqrt((a.lat||400)/Math.max(r.turn,.01))*DIFF[S.diff].pace,a.top*hurt*clamp(1-r.turn*DIFF[S.diff].corner,.55,1)*band);
+ const hurt=1-.03*(a.dm?a.dm.lv:0),wet=S.rain?.72:1,want=Math.min(r.cap,Math.sqrt((a.lat||400)*wet/Math.max(r.turn,.01))*DIFF[S.diff].pace,a.top*hurt*clamp(1-r.turn*DIFF[S.diff].corner/wet,.55,1)*band);
  let fx=Math.sin(a.h),fz=Math.cos(a.h),v=a.vx*fx+a.vz*fz,side=a.vx*fz-a.vz*fx;
  a.stun=Math.max(0,a.stun-dt);const look=8+Math.abs(v)*.4,q=at(a.s+look,a.off),dh=Math.atan2(Math.sin(Math.atan2(q.x-a.x,q.z-a.z)-a.h),Math.cos(Math.atan2(q.x-a.x,q.z-a.z)-a.h));
  if(!a.stun){a.yr+=(clamp(dh*Math.max(6,v)*2.4/look,-2.2,2.2)-a.yr)*Math.min(1,dt*8);
-  v+=clamp(want-v,-28*dt,a.acc*Math.max(.25,1-v/a.top)*hurt*dt)}else{a.yr*=Math.exp(-1.5*dt);v*=Math.exp(-.3*dt)}
+  v+=clamp(want-v,-28*wet*dt,(S.rain?.92:1)*a.acc*Math.max(.25,1-v/a.top)*hurt*dt)}else{a.yr*=Math.exp(-1.5*dt);v*=Math.exp(-.3*dt)}
  side*=Math.exp(-(a.stun?2:8)*dt);a.m.setBrake(want<v-2);
  a.h+=a.yr*dt;a.vx=fx*v+fz*side;a.vz=fz*v-fx*side;a.x+=a.vx*dt;a.z+=a.vz*dt;a.v=Math.max(0,v);
  const t=track(a),over=Math.abs(t.off)-(HW-1);

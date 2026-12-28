@@ -3,7 +3,7 @@ let state='menu',mode='free',careerIdx=-1,P1=null,rivals=[],traffic=[],cops=[],c
 function stats(i){const c=CARS[i],u=Object.assign({e:0,t:0,s:0,g:0,b:0,n:0,a:0},save.up[i]);return{brake:c.brake*(1+u.b*.08),bl:u.b,tl:u.t,mass:c.mass,slide:c.slide,spring:c.spring*(1+u.s*.1),top:c.top*(1+u.e*.045+u.a*.015),acc:c.acc*(1+u.e*.08),grip:c.grip*(1+u.g*.1+u.a*.02),turn:c.turn*(1+u.g*.035+u.s*.03),nitro:1+u.n*.25}}
 const fullStats=i=>powertrain(i,stats(i),(save.up[i]||{}).e||0);
 const paintOf=i=>save.paint[i]!==undefined?save.paint[i]:CARS[i].col;
-function freeCar(m){scene.remove(m.root);m.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isSprite)o.material.dispose()});m.paint.dispose();m.tail.dispose()}
+function freeCar(m){scene.remove(m.root);m.root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isSprite)o.material.dispose()});m.paint.dispose();m.tail.dispose();if(m.lights)m.lights.forEach(o=>o.material.dispose())}
 function removeCar(c){if(c)freeCar(c.m)}
 
 function start(m,ci){
@@ -180,10 +180,10 @@ function finish(){
  else if(mode==='police'){const ok=R.bust<1;stars=ok?Math.min(3,R.heatEnd||1):0;result=ok?'You escaped!':'BUSTED'}
  else{const sc=mode==='speed'?(R.speeds.length===3?Math.round((R.speeds[0]+R.speeds[1]+R.speeds[2])/3):0):Math.round(R.score);stars=M.medal.filter(m=>sc>=m).length;result=mode==='speed'?(sc?'Average '+sc+' km/h':'Time ran out'):'Score '+sc;R.score=sc}
  const race=mode==='circuit'||mode==='street',cr=Math.round([100,500,900,1500][stars]*(race||mode==='police'?DIFF[S.diff].pay:1))+R.earn,xp=[50,300,500,800][stars];save.credits+=cr;save.xp+=xp;R.earn=0;
+ const old=save.best[mode];
  if(stars){save.stars[mode]=Math.max(save.stars[mode]||0,stars);save.done++}
  if(mode==='trial'||(stars&&(mode==='circuit'||mode==='street')))save.best[mode]=Math.min(save.best[mode]||1e9,R.t);
  else if(mode!=='circuit'&&mode!=='street'&&mode!=='police')save.best[mode]=Math.max(save.best[mode]||0,R.score);
- const old=save.best[mode];
  let extra='';if(careerIdx>=0&&careerIdx===save.career&&stars){save.career++;extra=save.career>=CAREER.length?' · CAREER COMPLETE!':' · Next event unlocked'}
  const lower=mode==='trial'||race,now=save.best[mode];if(old!==undefined&&now!==undefined&&(lower?now<old:now>old))extra+=' · NEW BEST!';
  if(mode==='trial')extra+='<br>Targets: ★ '+M.medal.map(fmt).join(' · ★ ');

@@ -44,6 +44,8 @@ addEventListener('pointermove',e=>{
  /* sliding onto another button switches to it; sliding well away lets go */
  if(b&&b.dataset.k){t.k=b.dataset.k;t.el=b}else{const r=t.el.getBoundingClientRect(),d=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);t.k=d<r.width*.9?t.el.dataset.k:''}syncTouch()});
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(drag&&e.pointerId===drag.id){drag=null;persist()}if(e.pointerId===wheelId)dropWheel();if(touches.delete(e.pointerId))syncTouch()});
+/* a key released while another window has focus never sends keyup */
+addEventListener('blur',()=>clearInput());
 function clearInput(){touches.clear();dropWheel();for(const k in keys)keys[k]=0;syncTouch()}
 function readInput(){const held=new Set([...touches.values()].map(t=>t.k));for(const k in input)input[k]=keys[k]||held.has(k)?1:0}
 function applyControls(){const T=$('touch');T.style.setProperty('--k',S.btnSize/100);T.style.setProperty('--op',S.btnAlpha/100);T.classList.toggle('wheelmode',S.steerMode===1);
