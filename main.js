@@ -16,5 +16,5 @@ function loop(now){requestAnimationFrame(loop);
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();persist();if(AC)AC.suspend()}else{last=performance.now();if(AC)AC.resume()}});
 $('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
-applySettings();showMain();$('load').classList.add('hide');requestAnimationFrame(loop);
+MODES.trial.medal=MODES.trial.medal.map(t=>Math.round(t*TIMEK));applySettings();showMain();$('load').classList.add('hide');requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});

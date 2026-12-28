@@ -21,7 +21,7 @@ const rankOf=i=>15-i, tierOf=i=>i<5?0:i<10?1:i<14?2:3;
 const PRIZE=[2000,5000,12000,25000],FEE=[200,600,1500,3000],PURSE=[5000,12000,30000,100000];
 const ENAME={sprint:'Sprint',circuit:'Circuit',trial:'Time Trial',speed:'Speed Trap',drift:'Drift',show:'SHOWDOWN'};
 const EMODE={sprint:'street',circuit:'circuit',trial:'trial',speed:'speed',drift:'drift',show:'circuit'};
-const target=(t,d)=>t==='trial'?102-d*2.6:t==='speed'?130+d*6:t==='drift'?1000+d*500:0;
+const target=(t,d)=>t==='trial'?(102-d*2.6)*TIMEK:t==='speed'?130+d*6:t==='drift'?1000+d*500:0;
 let goalText=(t,d)=>t==='trial'?'Lap under '+fmt(target(t,d)):t==='speed'?'Average '+target(t,d)+' km/h over 3 traps':t==='drift'?'Score '+target(t,d)+' drift points':'Finish 1st';
 const eventType=(i,k)=>k===3?'show':WANTED[i][7][k];
 let EV=null;

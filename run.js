@@ -38,5 +38,14 @@ let fails=0;const check=(name,ok,info='')=>{if(!ok)fails++;console.log((ok?'PASS
   const c=await browser.newContext({serviceWorkers:'block'});await serve(c);await c.addInitScript(d=>Object.assign(localStorage,d),data);
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('http://game.test/');await p.waitForTimeout(400);
   const got=await p.evaluate(()=>save.credits);check(name,got===want,'credits '+got);await c.close()}
+ {const c=await browser.newContext({serviceWorkers:'block'});await serve(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('http://game.test/');await p.waitForTimeout(400);
+  const base=await p.evaluate(()=>path.len);
+  await p.evaluate(()=>[...document.querySelectorAll('#menu button')].find(b=>b.firstChild.textContent==='Map').click());await p.waitForTimeout(900);
+  const r=await p.evaluate(()=>{const bad=[];for(const m of Object.keys(MODES)){try{start(m);for(let i=0;i<720&&state==='drive';i++){snapshot();physics(1/90);traffics(1/90);rules(1/90)}}catch(e){bad.push(m+' '+e.message)}}
+   let close=0;for(let i=0;i<N;i++)for(let j=i+40;j<N;j++)if(j-i<N-40&&Math.hypot(path[i].x-path[j].x,path[i].z-path[j].z)<2*HW+6)close++;
+   let blocked=0;for(const l of solids.values())for(const o of l)if(nearest(o.x,o.z).d<HW-.5+o.r*(o.box?1:0))blocked++;
+   start('circuit');R.count=0;P1.x+=2000;const a=rivals[0],s=a.s;for(let i=0;i<90*150;i++){R.t+=1/90;driveRival(a,1/90)}return{medal:MODES.trial.medal,target:goalText('trial',5),map:S.map,len:path.len,bad,close,blocked,lap:(a.s-s)/path.len}});
+  check('city map: selector and all modes',r.map===1&&!r.bad.length,r.bad.join('; '));check('city road does not cross itself',!r.close,r.close+' close pairs');check('city road has no obstacles on it',!r.blocked,r.blocked+' blocked');check('a rival can lap the city',r.lap>1,r.lap.toFixed(1)+' laps in 150 s');
+  check('city lap targets scale with length',r.medal[0]>116&&r.medal[0]<145,r.medal.join('/')+', '+r.target);await c.close()}
  check('no uncaught errors',!errors.length,errors.slice(0,3).join('; '));
  await browser.close();console.log(fails?fails+' failed':'all passed');process.exit(fails?1:0)})();
