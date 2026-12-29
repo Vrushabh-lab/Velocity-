@@ -38,24 +38,38 @@ function dynTick(dt){if(!S.autoRes||dt>=.1&&!dynN)return;dynT+=dt;dynN++;if(dynT
 function resize(){const P=PRE[S.preset],w=innerWidth,h=innerHeight;
  let pr=Math.min(devicePixelRatio||1,P.pr)*S.scale/100;pr=Math.min(pr,Math.sqrt(2.1e6/(w*h)));pr=Math.max(.4,pr*dyn);
  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();checkRotate()}
+/* 0 day, 1 sunset, 2 night, 3 sunrise, 4 dusk: top and horizon colours for clear and rain, light strengths, sun or moon */
+const SKY=[{top:0x3b82dc,hor:0xbfe0ff,rt:0x596677,rh:0x93a0ad,h:.82,s:.78,w:.08,orb:0xfff6cc,at:[-260,330,520],os:150,cl:0xffffff,sc:0xfff0d8,hc:0xcfe8ff},
+ {top:0x3a3f86,hor:0xffa564,rt:0x39384f,rh:0x93706a,h:.62,s:.72,w:.5,orb:0xffb45a,at:[-620,95,260],os:240,cl:0xffc7a8,sc:0xffb070,hc:0xffd6c0},
+ {top:0x040714,hor:0x1d2850,rt:0x0b0f1c,rh:0x222a3e,h:.56,s:.28,w:1,orb:0xcfdcff,at:[300,390,480],os:90,cl:0x2b3454,sc:0x9fb8ff,hc:0x8ea4e0},
+ {top:0x5a78c0,hor:0xffc9a0,rt:0x4a5068,rh:0x8f8890,h:.68,s:.6,w:.35,orb:0xffd9a0,at:[620,110,200],os:210,cl:0xffe0d0,sc:0xffc890,hc:0xe8dcf0},
+ {top:0x1b2250,hor:0x8a5a86,rt:0x1d2033,rh:0x54485e,h:.58,s:.45,w:.8,orb:0xff9a70,at:[-660,45,200],os:200,cl:0x8a6a90,sc:0xd08ab0,hc:0xb0a0d8}];
+const CYCLE=[0,1,4,2,3],HOLD=40,FADE=20;
+let tod=0,skyClock=0,skyStep=0;
+/* paint the sky part-way (k) from one time of day to another */
+function paintSky(A,B,k,env){const P=PRE[S.preset],fog=S.fog&&!S.rain,T=k<.5?A:B,night=T===SKY[2],wet=S.rain;
+ const mix=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),k).getHex(),num=(a,b)=>a+(b-a)*k;
+ let top=mix(wet?A.rt:A.top,wet?B.rt:B.top),hor=mix(wet?A.rh:A.hor,wet?B.rh:B.hor);
+ if(fog){const grey=night?0x2a3040:0xb7bec6;hor=new THREE.Color(hor).lerp(new THREE.Color(grey),.75).getHex();top=new THREE.Color(top).lerp(new THREE.Color(grey),.55).getHex()}
+ paintDome(top,hor);if(env)paintEnv(top,hor,night);
+ scene.background=new THREE.Color(hor);scene.fog.color.set(hor);scene.fog.near=P.far*(fog?.04:wet?.12:.3);scene.fog.far=P.far*(fog?.4:wet?.75:1);
+ const s=num(A.s,B.s),w=num(A.w,B.w);
+ hemi.intensity=num(A.h,B.h);hemi.color.set(mix(A.hc,B.hc));sun.intensity=wet||fog?s*.5:s;sun.color.set(mix(A.sc,B.sc));
+ bMat.emissiveIntensity=wet||fog?Math.max(.35,w):w;
+ orb.material.color.set(T.orb);orb.position.set(...T.at);orb.scale.setScalar(T.os);orb.visible=!wet&&!fog;stars.visible=night&&!wet&&!fog;
+ cloudMat.color.set(wet?(night?0x252b3a:0x6d7683):T.cl);cloudMat.opacity=night&&!wet?.35:1;
+ /* lamps and headlights */
+ const t=SKY.indexOf(T),dim=night||wet||fog,on=t>0||wet||fog;lampMat.color.set(on?0xfff0c8:0x8a929e);haloMat.visible=on;haloMat.opacity=night?.9:.45;
+ poolMat.visible=t>0;poolMat.opacity=night?.42:.18;beamMat.visible=dim;beamMat.opacity=night?.75:.35}
+/* "changing sky": each time of day holds, then fades into the next while you drive */
+function skyTick(dt){if(!S.cycle||state!=='drive')return;skyClock+=dt;if((skyStep-=dt)>0)return;skyStep=.25;
+ const span=HOLD+FADE,i=(CYCLE.indexOf(S.time)+Math.floor(skyClock/span))%5,k=clamp((skyClock%span-HOLD)/FADE,0,1),a=CYCLE[i],b=CYCLE[(i+1)%5],now=k<.5?a:b;
+ const changed=now!==tod;tod=now;paintSky(SKY[a],SKY[b],k,changed)}
 function applySettings(){const P=PRE[S.preset],sh=P.shadow>0;dynReset();applyControls();
  renderer.shadowMap.enabled=sh;sun.castShadow=sh;if(sh)sun.shadow.mapSize.set(P.shadow,P.shadow);
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
  cam.far=Math.max(P.far+600,1500);
- /* top and horizon colours for clear and rainy skies */
- const T=[{top:0x3b82dc,hor:0xbfe0ff,rt:0x596677,rh:0x93a0ad,h:.82,s:.78,w:.08,orb:0xfff6cc,at:[-260,330,520],os:150,cl:0xffffff},
-  {top:0x3a3f86,hor:0xffa564,rt:0x39384f,rh:0x93706a,h:.62,s:.72,w:.5,orb:0xffb45a,at:[-620,95,260],os:240,cl:0xffc7a8},
-  {top:0x040714,hor:0x1d2850,rt:0x0b0f1c,rh:0x222a3e,h:.56,s:.28,w:1,orb:0xcfdcff,at:[300,390,480],os:90,cl:0x2b3454}][S.time];
- const top=S.rain?T.rt:T.top,hor=S.rain?T.rh:T.hor,night=S.time===2,dim=night||S.rain;
- paintDome(top,hor);paintEnv(top,hor,night);
- scene.background=new THREE.Color(hor);scene.fog.color.set(hor);scene.fog.near=P.far*(S.rain?.12:.3);scene.fog.far=P.far*(S.rain?.75:1);
- hemi.intensity=T.h;hemi.color.set(night?0x8ea4e0:S.time===1?0xffd6c0:0xcfe8ff);sun.intensity=S.rain?T.s*.5:T.s;sun.color.set([0xfff0d8,0xffb070,0x9fb8ff][S.time]);
- bMat.emissiveIntensity=S.rain?Math.max(.35,T.w):T.w;
- orb.material.color.set(T.orb);orb.position.set(...T.at);orb.scale.setScalar(T.os);orb.visible=!S.rain;stars.visible=night&&!S.rain;
- cloudMat.color.set(S.rain?(night?0x252b3a:0x6d7683):T.cl);cloudMat.opacity=night&&!S.rain?.35:1;
- /* lamps and headlights */
- const lampsOn=S.time>0||S.rain;lampMat.color.set(lampsOn?0xfff0c8:0x8a929e);haloMat.visible=lampsOn;haloMat.opacity=night?.9:.45;
- poolMat.visible=S.time>0;poolMat.opacity=night?.42:.18;beamMat.visible=dim;beamMat.opacity=night?.75:.35;
+ tod=S.time;skyClock=0;paintSky(SKY[tod],SKY[tod],0,true);
  roadMeshes.forEach(m=>m.material=S.rain?roadWet:roadDry);if(S.rain)roadWet.color.set(night?0x262b36:0x343a46);
  rain.visible=S.rain;rainGeo.setDrawRange(0,P.rain*2);
  /* battery saver keeps a flat sky and untextured ground */

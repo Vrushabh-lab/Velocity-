@@ -43,7 +43,7 @@ function drivePolice(dt){if(!PU||R.count>0)return;const P=P1,ps=nearestAny(P.x,P
   if(!c.parked)npcSolids(c);syncBody(c);npcRamp(c,dt)}
  cops=cops.filter(c=>!c.gone);
  const blue=(performance.now()/160|0)%2===1;for(const c of cops)if(c.m.lights){c.m.lights[0].visible=c.out||!blue;c.m.lights[1].visible=c.out||blue;
-  const g=c.m.glow2;g.visible=PU.on&&!c.out&&(S.time>0||S.rain);g.material.color.set(blue?0x1a4dff:0xff1a1a)}
+  const g=c.m.glow2;g.visible=PU.on&&!c.out&&(tod>0||S.rain);g.material.color.set(blue?0x1a4dff:0xff1a1a)}
  if(PU.on)pit(dt);
  for(let i=0;i<cops.length;i++)for(let j=i+1;j<cops.length;j++)if(!cops[i].parked&&!cops[j].parked)collide(cops[i],cops[j],1.4,1.4)}
 
@@ -67,7 +67,7 @@ function policeRules(dt){if(!PU)return;const P=P1,sp=Math.hypot(P.vx,P.vz),ps=ne
  if(P.spiked&&(P.spiked.t-=dt)<=0){P.st.mu=P.spiked.mu;P.st.top=P.spiked.top;P.spiked=null}
  if(PU.heat>=5&&!PU.heli){const g=new THREE.Group();prop(2,1.6,5,0x1c2430,0,0,0,g);PU.rotor=prop(10,.1,.5,0x333333,0,1.2,0,g);prop(.4,.4,4,0x1c2430,0,.2,-4,g);const beam=(geo,op,y)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial(additive({color:0xcfe4ff,opacity:op,side:THREE.DoubleSide})));m.position.y=y;g.add(m);return m};
   PU.cone=beam(new THREE.ConeGeometry(6,22,20,1,true),.07,-11);PU.spot=beam(new THREE.CircleGeometry(6,24).rotateX(-Math.PI/2),.16,-21.8);g.position.set(P.x,22,P.z-30);scene.add(g);PU.heli={g}}
- if(PU.heli){const g=PU.heli.g,k=Math.min(1,dt*1.2);g.position.x+=(P.x-g.position.x)*k;g.position.z+=(P.z-g.position.z)*k;g.rotation.y=P.h;PU.rotor.rotation.y+=dt*25;PU.cone.visible=PU.spot.visible=(S.time>0||S.rain)&&!PU.hid}
+ if(PU.heli){const g=PU.heli.g,k=Math.min(1,dt*1.2);g.position.x+=(P.x-g.position.x)*k;g.position.z+=(P.z-g.position.z)*k;g.rotation.y=P.h;PU.rotor.rotation.y+=dt*25;PU.cone.visible=PU.spot.visible=(tod>0||S.rain)&&!PU.hid}
  for(const b of PU.breakers)if(!b.used&&near(b)<5&&sp>12){b.used=true;b.g.rotation.z=1.4;let k=0;for(const c of cops)if(!c.out&&Math.hypot(c.x-b.x,c.z-b.z)<40){c.out=true;k++}PU.kills+=k;PU.pts+=1000+k*500;flash('PURSUIT BREAKER',1.6);thud(1)}
  const seen=cops.some(c=>!c.out&&!c.parked&&Math.hypot(c.x-P.x,c.z-P.z)<120);PU.hid=PU.hides.some(h=>near(h)<7)&&sp<6;
  /* inside a hideout you are lost to everyone beyond 30 m, helicopter included */

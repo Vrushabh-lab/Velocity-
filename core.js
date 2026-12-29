@@ -38,7 +38,7 @@ const CAREER=['trial','circuit','drift','speed','street','stunt','police','circu
 const KEY='pv_save_v2',BAK='pv_save_v2_bak',OLD='pv_save_v1',VER=2;
 let saveLocked=false;
 const DEF={v:2,lost:[],pur:[0,0,0,0],prec:[0,0],beaten:0,bounty:0,ev:[false,false,false],credits:1500,xp:0,car:0,owned:[0],up:{},paint:{},stars:{},best:{},career:0,done:0,
- set:{map:0,preset:isTouch?1:2,scale:100,fps:true,sound:true,music:true,tilt:false,invert:false,time:0,rain:false,sens:100,camDist:100,camSpeed:100,shake:true,diff:1,steerMode:0,btnSize:100,btnAlpha:100,vibrate:true,autoRes:true,layout:{}}};
+ set:{map:0,preset:isTouch?1:2,scale:100,fps:true,sound:true,music:true,tilt:false,invert:false,time:0,rain:false,fog:false,cycle:false,sens:100,camDist:100,camSpeed:100,shake:true,diff:1,steerMode:0,btnSize:100,btnAlpha:100,vibrate:true,autoRes:true,layout:{}}};
 const CTL=['tw','tl','tr','tg','tb','tn','th','tp','tc','tz'];
 let save=JSON.parse(JSON.stringify(DEF));
 const num=(v,d,a,b)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
@@ -56,7 +56,7 @@ function cleanSave(raw){const s=obj(raw),d=JSON.parse(JSON.stringify(DEF)),t=obj
  for(const [k,u] of Object.entries(obj(s.up))){const o=obj(u);d.up[k]=Object.fromEntries(PARTS.map(p=>[p,Math.floor(num(o[p],0,0,3))]))}
  for(const f of['paint','stars','best'])for(const [k,v] of Object.entries(obj(s[f])))if(typeof v==='number'&&isFinite(v))d[f][k]=f==='stars'?num(v,0,0,3):v;
  for(const k in d.set)if(typeof t[k]===typeof d.set[k])d.set[k]=t[k];
- const q=d.set;q.map=Math.round(num(q.map,0,0,2));q.preset=Math.round(num(q.preset,1,0,2));q.scale=num(q.scale,100,55,100);q.time=Math.round(num(q.time,0,0,2));
+ const q=d.set;q.map=Math.round(num(q.map,0,0,2));q.preset=Math.round(num(q.preset,1,0,2));q.scale=num(q.scale,100,55,100);q.time=Math.round(num(q.time,0,0,4));
  q.diff=Math.round(num(q.diff,1,0,2));q.sens=num(q.sens,100,60,140);q.camDist=num(q.camDist,100,80,140);q.camSpeed=num(q.camSpeed,100,60,160);
  q.steerMode=Math.round(num(q.steerMode,0,0,1));q.btnSize=num(q.btnSize,100,70,130);q.btnAlpha=num(q.btnAlpha,100,40,100);
  q.layout={};for(const id of CTL){const p=obj(t.layout)[id];if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))q.layout[id]=[num(p[0],.5,0,1),num(p[1],.5,0,1)]}

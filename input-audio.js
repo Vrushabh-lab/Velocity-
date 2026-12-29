@@ -15,7 +15,7 @@ function audioTick(dt){if(!AC||!snd)return;const t=AC.currentTime,set=(p,v)=>p.s
  const f=on?45+P1.rpm*130:50;snd.osc[0].frequency.setTargetAtTime(f,t,.05);snd.osc[1].frequency.setTargetAtTime(f*.503,t,.05);
  set(snd.lp.frequency,500+(on?P1.rpm*1400:0));set(snd.eg.gain,on?.05+(input.gas?.04:0):0);
  set(snd.wind.gain,on?clamp((Math.abs(P1.v||0)-30)/60,0,1)*.09:0);set(snd.rain.gain,on&&S.rain?.03:0);
- if(on&&P1.g!==snd.gear){if(R.count<=0)tone(P1.g>snd.gear?85:120,.09,.06,'square');snd.gear=P1.g}
+ if(on&&P1.g!==snd.gear){if(R.count<=0)tone(P1.g>snd.gear?85:120,.08,.03,'square');snd.gear=P1.g}
  set(snd.nitro.gain,on&&P1.boost?.22:0);set(snd.screech.gain,on&&(P1.drift||P1.slip>9)&&P1.slip>5&&P1.y<.1?Math.min(.12,P1.slip*.007):0);
  const siren=on&&!!PU&&PU.on;const near=siren?Math.min(150,...cops.filter(c=>!c.out).map(c=>Math.hypot(c.x-P1.x,c.z-P1.z))):150;set(snd.siren.g.gain,siren?.008+.035*(1-near/150):0);set(snd.siren.o.frequency,(t*1.6|0)%2?660:880);
  if(S.music&&!document.hidden&&(musicT-=dt)<=0){musicT=Math.max(-.05,musicT)+.214;const root=[55,55,43.65,49][(step>>4)%4];

@@ -6,5 +6,8 @@ class O{constructor(g,m){this.geometry=g;this.material=m;this.children=[];this.p
  lookAt(){}updateProjectionMatrix(){}updateMatrix(){}setMatrixAt(){}setColorAt(){}}
 class Light extends O{constructor(){super();this.target=new O;this.color=any()}}
 class Sprite extends O{constructor(m){super(undefined,m||any())}}
-const real={Vector3:V,Object3D:O,Group:O,Scene:O,Mesh:O,Sprite,InstancedMesh:O,LineSegments:O,Points:O,PerspectiveCamera:O,DirectionalLight:Light,HemisphereLight:Light,AmbientLight:O};
+class Color{constructor(h){this.set(h===undefined?0xffffff:h)}set(h){const n=typeof h==='number'?h:h&&h.r!==undefined?h.getHex():0;this.r=(n>>16&255)/255;this.g=(n>>8&255)/255;this.b=(n&255)/255;return this}
+ copy(c){this.r=c.r||0;this.g=c.g||0;this.b=c.b||0;return this}clone(){return new Color().copy(this)}lerp(c,t){this.r+=(c.r-this.r)*t;this.g+=(c.g-this.g)*t;this.b+=(c.b-this.b)*t;return this}
+ multiplyScalar(k){this.r*=k;this.g*=k;this.b*=k;return this}getHex(){return Math.round(this.r*255)<<16^Math.round(this.g*255)<<8^Math.round(this.b*255)}}
+const real={Color,Vector3:V,Object3D:O,Group:O,Scene:O,Mesh:O,Sprite,InstancedMesh:O,LineSegments:O,Points:O,PerspectiveCamera:O,DirectionalLight:Light,HemisphereLight:Light,AmbientLight:O};
 window.THREE=new Proxy(real,{get:(t,k)=>t[k]||(t[k]=any())});})();
