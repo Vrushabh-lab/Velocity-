@@ -59,8 +59,11 @@ function lod(){const far=PRE[S.preset].far,near=S.preset?75:45;
 
 /* ---------- HUD ---------- */
 const mapC=$('map').getContext('2d');
-const mapBase=(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.strokeStyle='#aab';x.lineWidth=4;x.beginPath();x.save();x.lineWidth=2;for(const [a,b] of TOWN?STREETS:[]){x.beginPath();x.moveTo(100-a.x*.16,100-a.z*.16);x.lineTo(100-b.x*.16,100-b.z*.16);x.stroke()}x.restore();path.forEach((p,i)=>x[i?'lineTo':'moveTo'](100-p.x*.16,100-p.z*.16));x.closePath();x.stroke();x.lineWidth=2;for(const [a,b] of CROSS){x.beginPath();x.moveTo(100-a.x*.16,100-a.z*.16);x.lineTo(100-b.x*.16,100-b.z*.16);x.stroke()}return c})();
-function dot(x,z,col,r){mapC.fillStyle=col;mapC.beginPath();mapC.arc(100-x*.16,100-z*.16,r,0,TAU);mapC.fill()}
+/* minimap scale and centre follow the map's size */
+const MK=TOWN?.09:.16,MX=TOWN?100+325*MK:100,MZ=TOWN?100-355*MK:100;
+const mapBase=(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.strokeStyle='#aab';x.lineWidth=4;x.beginPath();x.save();x.lineWidth=2;for(const [a,b] of TOWN?STREETS:[]){x.beginPath();x.moveTo(MX-a.x*MK,MZ-a.z*MK);x.lineTo(MX-b.x*MK,MZ-b.z*MK);x.stroke()}x.restore();path.forEach((p,i)=>x[i?'lineTo':'moveTo'](MX-p.x*MK,MZ-p.z*MK));x.closePath();x.stroke();x.lineWidth=2;for(const [a,b] of CROSS){x.beginPath();x.moveTo(MX-a.x*MK,MZ-a.z*MK);x.lineTo(MX-b.x*MK,MZ-b.z*MK);x.stroke()}return c})();
+function dot(x,z,col,r){mapC.fillStyle=col;mapC.beginPath();mapC.arc(MX-x*MK,MZ-z*MK,r,0,TAU);mapC.fill()}
+let area='';
 let hudT=0,frames=0,fpsT=0;
 const shown={};function put(id,prop,v){const k=id+prop;if(shown[k]===v)return;shown[k]=v;const el=$(id);if(prop==='text')el.textContent=v;else el.style[prop]=v}
 function hud(dt){
@@ -71,6 +74,7 @@ function hud(dt){
  put('lines','display',lines?'block':'none');put('lines','opacity',''+lines);
  lamps();R.msgT-=dt;put('msg','text',R.msgT>0?R.msg:'');
  if((hudT-=dt)>0)return;hudT=.1;
+ if(TOWN&&mode==='free'){const d=district(P1.x,P1.z);if(d!==area){area=d;flash(d,2)}}
  const L=[];if(mode!=='free')L.push(fmt(R.t));
  if(rivals.length)L.push('POS '+position()+'/'+(rivals.length+1));
  if(mode==='circuit')L.push('LAP '+Math.min(R.laps,1+(R.cp/8|0))+'/'+R.laps);
@@ -84,4 +88,4 @@ function hud(dt){
  mapC.clearRect(0,0,200,200);mapC.drawImage(mapBase,0,0);
  if(R.cps.length&&R.cp<R.cps.length){const p=at(R.cps[R.cp],0);dot(p.x,p.z,'#19e3ff',7)}
  traffic.forEach(a=>dot(a.x,a.z,'#999',3));rivals.forEach(a=>dot(a.x,a.z,'#ff7a00',5));cops.forEach(a=>dot(a.x,a.z,'#f33',6));
- const h=P1.h,px=100-P1.x*.16,pz=100-P1.z*.16;mapC.fillStyle='#fff';mapC.beginPath();mapC.moveTo(px-Math.sin(h)*11,pz-Math.cos(h)*11);mapC.lineTo(px+Math.sin(h-.7)*8,pz+Math.cos(h-.7)*8);mapC.lineTo(px+Math.sin(h+.7)*8,pz+Math.cos(h+.7)*8);mapC.fill()}
+ const h=P1.h,px=MX-P1.x*MK,pz=MZ-P1.z*MK;mapC.fillStyle='#fff';mapC.beginPath();mapC.moveTo(px-Math.sin(h)*11,pz-Math.cos(h)*11);mapC.lineTo(px+Math.sin(h-.7)*8,pz+Math.cos(h-.7)*8);mapC.lineTo(px+Math.sin(h+.7)*8,pz+Math.cos(h+.7)*8);mapC.fill()}

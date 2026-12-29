@@ -33,7 +33,7 @@ const portraitBlocked=()=>isTouch&&innerHeight>innerWidth;
 
 function flash(t,d){R.msg=t;R.msgT=d||1.2}
 function action(a){if(state!=='drive')return;if(a==='pause')pause();if(a==='cam')nextCam();
- if(a==='reset'){const i=nearestAny(P1.x,P1.z),p=path[i];Object.assign(P1,{x:p.x-p.tz*3,z:p.z+p.tx*3,h:p.h,vx:0,vz:0,y:0,vy:0,idx:i,air:0,yr:0,drift:0,wo:null,hv:0,heave:0});R.combo=0;skidLast[0]=skidLast[1]=null;snapCam()}}
+ if(a==='reset'){const i=nearestAny(P1.x,P1.z);let p=path[i];if(TOWN){let best=Math.hypot(p.x-P1.x,p.z-P1.z);for(const r of roads)for(const q of r.pts){const d=Math.hypot(q.x-P1.x,q.z-P1.z);if(d<best){best=d;p={x:q.x,z:q.z,tx:q.tx,tz:q.tz,h:Math.atan2(q.tx,q.tz)}}}}Object.assign(P1,{x:p.x-p.tz*3,z:p.z+p.tx*3,h:p.h,vx:0,vz:0,y:0,vy:0,idx:i,air:0,yr:0,drift:0,wo:null,hv:0,heave:0});R.combo=0;skidLast[0]=skidLast[1]=null;snapCam()}}
 
 function moveRail(a,dt){const p=at(a.s,a.off);a.x=p.x;a.z=p.z;const h=p.h+(a.dir<0?Math.PI:0);a.m.root.position.set(p.x,0,p.z);a.m.root.rotation.y=h;a.m.wheels.forEach(w=>w.rotation.x+=a.v*dt/.42)}
 function syncCop(c){c.m.root.position.set(c.x,0,c.z);c.m.root.rotation.y=c.h}
@@ -133,7 +133,7 @@ function physics(dt){
  else{P.vy-=20*dt;P.y+=P.vy*dt;if(P.y<=gh){P.y=gh;P.hv+=clamp(P.vy*.12,-2,0);P.vy=0}if(P.y>.6)P.air+=dt}
  /* world collisions */
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=solids.get(cellKey(P.x+a*40,P.z+b*40));if(l)for(const o of l)if(Math.abs(o.x-P.x)<o.r+4&&Math.abs(o.z-P.z)<o.r+4)hit(o,true)}
- P.x=clamp(P.x,-700,640);P.z=clamp(P.z,-660,640);
+ P.x=clamp(P.x,BOUNDS[0],BOUNDS[1]);P.z=clamp(P.z,BOUNDS[2],BOUNDS[3]);
  const nr=nearest(P.x,P.z);
  if(nr.i>=0){P.idx=nr.i;const w=WALLED.find(q=>nr.i>=q[0]&&nr.i<q[1]);if(w){const p=path[nr.i],o=-(P.x-p.x)*p.tz+(P.z-p.z)*p.tx,was=P.wo;
    if(was!==null&&Math.abs(was)<=HW&&Math.abs(o)>HW-1){const sg=Math.sign(o),ex=Math.abs(o)-(HW-1);P.x+=p.tz*sg*ex;P.z-=p.tx*sg*ex;const n=(-P.vx*p.tz+P.vz*p.tx)*sg;
