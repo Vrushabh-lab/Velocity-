@@ -59,7 +59,7 @@ function lod(){const far=PRE[S.preset].far,near=S.preset?75:45;
 
 /* ---------- HUD ---------- */
 const mapC=$('map').getContext('2d');
-const mapBase=(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.strokeStyle='#aab';x.lineWidth=4;x.beginPath();path.forEach((p,i)=>x[i?'lineTo':'moveTo'](100-p.x*.16,100-p.z*.16));x.closePath();x.stroke();x.lineWidth=2;for(const [a,b] of CROSS){x.beginPath();x.moveTo(100-a.x*.16,100-a.z*.16);x.lineTo(100-b.x*.16,100-b.z*.16);x.stroke()}return c})();
+const mapBase=(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.strokeStyle='#aab';x.lineWidth=4;x.beginPath();x.save();x.lineWidth=2;for(const [a,b] of TOWN?STREETS:[]){x.beginPath();x.moveTo(100-a.x*.16,100-a.z*.16);x.lineTo(100-b.x*.16,100-b.z*.16);x.stroke()}x.restore();path.forEach((p,i)=>x[i?'lineTo':'moveTo'](100-p.x*.16,100-p.z*.16));x.closePath();x.stroke();x.lineWidth=2;for(const [a,b] of CROSS){x.beginPath();x.moveTo(100-a.x*.16,100-a.z*.16);x.lineTo(100-b.x*.16,100-b.z*.16);x.stroke()}return c})();
 function dot(x,z,col,r){mapC.fillStyle=col;mapC.beginPath();mapC.arc(100-x*.16,100-z*.16,r,0,TAU);mapC.fill()}
 let hudT=0,frames=0,fpsT=0;
 const shown={};function put(id,prop,v){const k=id+prop;if(shown[k]===v)return;shown[k]=v;const el=$(id);if(prop==='text')el.textContent=v;else el.style[prop]=v}

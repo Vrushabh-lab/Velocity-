@@ -180,7 +180,7 @@ function finish(){
  else if(mode==='police'){const ok=R.bust<1;stars=ok?Math.min(3,R.heatEnd||1):0;result=(ok?'You escaped!':'BUSTED')+(R.sum?'<br>'+R.sum:'')}
  else{const sc=mode==='speed'?(R.speeds.length===3?Math.round((R.speeds[0]+R.speeds[1]+R.speeds[2])/3):0):Math.round(R.score);stars=M.medal.filter(m=>sc>=m).length;result=mode==='speed'?(sc?'Average '+sc+' km/h':'Time ran out'):'Score '+sc;R.score=sc}
  const race=mode==='circuit'||mode==='street',cr=Math.round([100,500,900,1500][stars]*(race||mode==='police'?DIFF[S.diff].pay:1))+R.earn,xp=[50,300,500,800][stars];save.credits+=cr;save.xp+=xp;R.earn=0;
- const key=S.map?mode+'_city':mode,old=save.best[key];
+ const key=mode+MAPKEY,old=save.best[key];
  if(stars){save.stars[mode]=Math.max(save.stars[mode]||0,stars);save.done++}
  if(mode==='trial'||(stars&&(mode==='circuit'||mode==='street')))save.best[key]=Math.min(save.best[key]||1e9,R.t);
  else if(mode!=='circuit'&&mode!=='street'&&mode!=='police')save.best[key]=Math.max(save.best[key]||0,R.score);

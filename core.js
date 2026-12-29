@@ -56,7 +56,7 @@ function cleanSave(raw){const s=obj(raw),d=JSON.parse(JSON.stringify(DEF)),t=obj
  for(const [k,u] of Object.entries(obj(s.up))){const o=obj(u);d.up[k]=Object.fromEntries(PARTS.map(p=>[p,Math.floor(num(o[p],0,0,3))]))}
  for(const f of['paint','stars','best'])for(const [k,v] of Object.entries(obj(s[f])))if(typeof v==='number'&&isFinite(v))d[f][k]=f==='stars'?num(v,0,0,3):v;
  for(const k in d.set)if(typeof t[k]===typeof d.set[k])d.set[k]=t[k];
- const q=d.set;q.map=Math.round(num(q.map,0,0,1));q.preset=Math.round(num(q.preset,1,0,2));q.scale=num(q.scale,100,55,100);q.time=Math.round(num(q.time,0,0,2));
+ const q=d.set;q.map=Math.round(num(q.map,0,0,2));q.preset=Math.round(num(q.preset,1,0,2));q.scale=num(q.scale,100,55,100);q.time=Math.round(num(q.time,0,0,2));
  q.diff=Math.round(num(q.diff,1,0,2));q.sens=num(q.sens,100,60,140);q.camDist=num(q.camDist,100,80,140);q.camSpeed=num(q.camSpeed,100,60,160);
  q.steerMode=Math.round(num(q.steerMode,0,0,1));q.btnSize=num(q.btnSize,100,70,130);q.btnAlpha=num(q.btnAlpha,100,40,100);
  q.layout={};for(const id of CTL){const p=obj(t.layout)[id];if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))q.layout[id]=[num(p[0],.5,0,1),num(p[1],.5,0,1)]}
