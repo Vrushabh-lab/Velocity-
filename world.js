@@ -127,7 +127,7 @@ const glowTex=canvasTex(64,64,c=>{const g=c.createRadialGradient(32,32,0,32,32,3
 const additive=o=>Object.assign({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending},o);
 const poolMat=new THREE.MeshBasicMaterial(additive({map:glowTex,color:0xffc878,opacity:.42,polygonOffset:true,polygonOffsetFactor:-2}));
 const lampMat=new THREE.MeshBasicMaterial({color:0x777f8a});
-const haloMat=new THREE.PointsMaterial(additive({map:glowTex,color:0xffd9a0,size:6}));
+const haloMat=new THREE.PointsMaterial(additive({map:glowTex,color:0xffc98a,size:3.5}));
 
 (function(){
  const builds=[],roofs=[],trunks=[],leaves=[],palms=[],cacti=[],rocks=[];
@@ -307,9 +307,16 @@ const orb=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(64,64,c=>{con
 const starPos=[];for(let i=0;i<350;i++){const a=rnd()*TAU,e=.08+rnd()*1.4;starPos.push(Math.cos(a)*Math.cos(e)*850,Math.sin(e)*850,Math.sin(a)*Math.cos(e)*850)}
 const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
 const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xdde8ff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,depthWrite:false}));stars.renderOrder=-9;sky.add(stars);
-const cloudMat=(()=>{const t=canvasTex(128,64,c=>{for(let i=0;i<22;i++){const x=24+rnd()*80,y=28+rnd()*14,r=8+rnd()*14,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,128,64)}});
- const m=new THREE.SpriteMaterial({map:t,fog:false,transparent:true,depthWrite:false});
- for(let i=0;i<22;i++){const s=new THREE.Sprite(m),a=i/22*TAU+rnd()*.3;s.position.set(Math.cos(a)*620,90+rnd()*170,Math.sin(a)*620);s.scale.set(170+rnd()*140,55+rnd()*45,1);s.renderOrder=-8;sky.add(s)}return m})();
+const cloudMat=(()=>{const W=512,H=256,h=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+ /* layered noise that wraps around horizontally, so the cloud deck has no seam */
+ const noise=(x,y,p)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=i%p,b=(i+1)%p;
+  return (h(a,j)*(1-u)+h(b,j)*u)*(1-v)+(h(a,j+1)*(1-u)+h(b,j+1)*u)*v};
+ const t=canvasTex(W,H,c=>{const im=c.createImageData(W,H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let n=0,amp=.5,p=8;
+   for(let o=0;o<5;o++){n+=amp*noise(x/W*p,y/H*p*1.8,p);amp*=.5;p*=2}
+   const v=y/H,edge=clamp((1-v)*5,0,1)*clamp(v*3,0,1),k=(y*W+x)*4,shade=255-clamp((n-.5)*260,0,70);
+   im.data.set([shade,shade,shade,clamp((n-.42)*3.2,0,1)*edge*235],k)}c.putImageData(im,0,0)});
+ const m=new THREE.MeshBasicMaterial({map:t,fog:false,transparent:true,depthWrite:false,side:THREE.BackSide});
+ const deck=new THREE.Mesh(new THREE.SphereGeometry(1300,32,12,0,TAU,0,Math.PI/2),m);deck.renderOrder=-8;sky.add(deck);return m})();
 
 /* reflections: tiny generated cube map, repainted to match the sky */
 const envFaces=[0,1,2,3,4,5].map(()=>{const c=document.createElement('canvas');c.width=c.height=64;return c});
