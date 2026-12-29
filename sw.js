@@ -1,4 +1,4 @@
-const CACHE='pv-v22';
+const CACHE='pv-v23';
 const FILES=['./','./index.html','./core.js','./roadnet.js','./world.js','./cars.js','./effects.js','./input-audio.js','./physics.js','./camera-hud.js','./menus.js','./crash.js','./career.js','./events.js','./pursuit.js','./wager.js','./smooth.js','./main.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pv-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});

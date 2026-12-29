@@ -70,7 +70,7 @@ function applySettings(){const P=PRE[S.preset],sh=P.shadow>0;dynReset();applyCon
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
  cam.far=Math.max(P.far+600,1500);
  tod=S.time;skyClock=0;paintSky(SKY[tod],SKY[tod],0,true);
- roadMeshes.forEach(m=>m.material=S.rain?roadWet:roadDry);if(S.rain)roadWet.color.set(night?0x262b36:0x343a46);
+ roadMeshes.forEach(m=>m.material=S.rain?roadWet:roadDry);if(S.rain)roadWet.color.set(SKY[tod]===SKY[2]?0x262b36:0x343a46);
  rain.visible=S.rain;rainGeo.setDrawRange(0,P.rain*2);
  /* battery saver keeps a flat sky and untextured ground */
  const rich=S.preset>0;dome.visible=rich;groundMesh.material.map=rich?grainTex:null;
