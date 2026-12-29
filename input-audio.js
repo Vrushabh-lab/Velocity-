@@ -7,13 +7,15 @@ function initAudio(){if(AC){if(AC.state!=='running')AC.resume();return}
  const eg=gain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.connect(eg);
  const osc=['sawtooth','square'].map(t=>{const o=AC.createOscillator();o.type=t;o.connect(lp);o.start();return o});
  const noise=(type,f)=>{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=6;const g=gain();s.connect(fl);fl.connect(g);s.start();return g};
- snd={eg,lp,osc,nitro:noise('lowpass',1400),screech:noise('bandpass',2300),siren:(()=>{const o=AC.createOscillator(),g=gain();o.connect(g);o.start();return{o,g}})()}}
+ snd={eg,lp,osc,nitro:noise('lowpass',1400),screech:noise('bandpass',2300),wind:noise('lowpass',700),rain:noise('highpass',3500),gear:0,siren:(()=>{const o=AC.createOscillator(),g=gain();o.connect(g);o.start();return{o,g}})()}}
 function tone(f,dur,vol,type){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur)}
 const beep=f=>{if(AC&&S.sound)tone(f,.18,.12,'square')};
 function thud(v){if(!AC||!S.sound)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=noiseBuf;f.type='lowpass';f.frequency.value=500;g.gain.setValueAtTime(clamp(v/30,.08,.5),t);g.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+.3)}
 function audioTick(dt){if(!AC||!snd)return;const t=AC.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.05),on=S.sound&&state==='drive'&&!!P1&&!portraitBlocked();
  const f=on?45+P1.rpm*130:50;snd.osc[0].frequency.setTargetAtTime(f,t,.05);snd.osc[1].frequency.setTargetAtTime(f*.503,t,.05);
  set(snd.lp.frequency,500+(on?P1.rpm*1400:0));set(snd.eg.gain,on?.05+(input.gas?.04:0):0);
+ set(snd.wind.gain,on?clamp((Math.abs(P1.v||0)-30)/60,0,1)*.09:0);set(snd.rain.gain,on&&S.rain?.03:0);
+ if(on&&P1.g!==snd.gear){if(R.count<=0)tone(P1.g>snd.gear?85:120,.09,.06,'square');snd.gear=P1.g}
  set(snd.nitro.gain,on&&P1.boost?.22:0);set(snd.screech.gain,on&&(P1.drift||P1.slip>9)&&P1.slip>5&&P1.y<.1?Math.min(.12,P1.slip*.007):0);
  const siren=on&&!!PU&&PU.on;const near=siren?Math.min(150,...cops.filter(c=>!c.out).map(c=>Math.hypot(c.x-P1.x,c.z-P1.z))):150;set(snd.siren.g.gain,siren?.008+.035*(1-near/150):0);set(snd.siren.o.frequency,(t*1.6|0)%2?660:880);
  if(S.music&&!document.hidden&&(musicT-=dt)<=0){musicT=Math.max(-.05,musicT)+.214;const root=[55,55,43.65,49][(step>>4)%4];

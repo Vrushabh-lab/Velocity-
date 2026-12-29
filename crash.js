@@ -14,6 +14,8 @@ function damage(o,h,px,pz,v,x,z,w){if(v<7)return 0;
   s.rotation.z=r()*.6-.3;s.scale.set(.25+r()*.6,.025+r()*.05,1);o.m.body.add(s)}
  if(lv>=2&&!side){if(lz>0){o.m.lamps[0].visible=false;d.front=true}else o.m.lamps[1].visible=false}
  const up=lv>d.lv;d.lv=lv;o.m.paint.color.copy(d.col).multiplyScalar(1-.08*lv);
+ /* the side that takes a hard side hit is the side the steering then pulls to */
+ if(side&&v>12)d.side=Math.sign(lx)||d.side;
  if(v>12)for(let i=0;i<5;i++)puff(x+Math.random()-.5,.9,z+Math.random()-.5,0xbfe8ff,.25,.35,.9);
  return up?lv:0}
 function playerDamage(v,x,z){const P=P1,up=damage(P,P.h,P.x,P.z,v,x,z,CARS[save.car].w);if(!up)return;

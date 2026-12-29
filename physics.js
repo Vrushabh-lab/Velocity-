@@ -108,7 +108,8 @@ function physics(dt){
   const u=Math.max(6,Math.abs(v)), k=1+(st.mass-1)*.45, L=2.7, a=L/2;
   const slipNow=Math.atan2(side,u);
   const maxSteer=Math.min(.5*st.turn/2.15,Math.atan(L*grip*9.81/(u*u))+.085);
-  const delta=P.steer*maxSteer+clamp(slipNow,-.45,.45)*(Math.abs(slipNow)>.1?.55:0); /* counter-steer help */
+  const pull=P.dm&&P.dm.lv>=3&&av>8?(P.dm.side||0)*.035*(P.dm.lv-2):0; /* bent steering */
+  const delta=(P.steer+pull)*maxSteer+clamp(slipNow,-.45,.45)*(Math.abs(slipNow)>.1?.55:0); /* counter-steer help */
   const af=Math.atan2(side+a*P.yr,u)-delta, ar=Math.atan2(side-a*P.yr,u);
   const Ff=-grip*9.81*wf*tyre(af);
   /* power uses up rear grip; the handbrake takes most of it */

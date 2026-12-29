@@ -16,6 +16,8 @@ function camUpdate(dt){const P=P1,sp=Math.abs(P.v||0),k=S.camDist/100;
  if(blend<1){blend=Math.min(1,blend+dt*2.5);const e=blend*blend*(3-2*blend);cam.position.copy(camFrom).lerp(wantPos,e);camAt.copy(atFrom).lerp(wantAt,e)}
  else{cam.position.copy(wantPos);camAt.copy(wantAt)}
  if(S.shake&&P.shake>0){cam.position.y+=(Math.random()-.5)*P.shake*.25;cam.position.x+=(Math.random()-.5)*P.shake*.2}P.shake=Math.max(0,P.shake-dt*3);
+ /* road buzz above about 180 km/h */
+ const buzzAmt=S.shake&&state==='drive'?clamp((Math.abs(P.v||0)-50)/45,0,1)*(P.boost?1.6:1):0;if(buzzAmt){cam.position.y+=(Math.random()-.5)*buzzAmt*.045;cam.position.x+=(Math.random()-.5)*buzzAmt*.03}
  cam.lookAt(camAt);
  const inside=camMode===2&&state==='drive';P.m.body.visible=!(inside&&blend>.6);for(const w of P.m.wheels)w.parent.visible=P.m.body.visible;
  $('cockpit').classList.toggle('hide',!(inside&&blend>.6));$('wheel').style.transform='translateX(-50%) rotate('+(-P.steer*100|0)+'deg)';
