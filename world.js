@@ -53,9 +53,12 @@ const aniso=Math.min(4,renderer.capabilities.getMaxAnisotropy());
 function tiled(t,rx,ry){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=aniso;return t}
 function speckle(c,w,h,n,lo,hi,a){for(let i=0;i<n;i++){const v=lo+rnd()*(hi-lo)|0;c.fillStyle=`rgba(${v},${v},${v},${a})`;c.fillRect(rnd()*w|0,rnd()*h|0,1+rnd()*2|0,1+rnd()*2|0)}}
 /* asphalt: grain, darker tyre lanes and a few repair patches */
-const roadTex=tiled(canvasTex(256,256,(c,w,h)=>{c.fillStyle='#d4d4d4';c.fillRect(0,0,w,h);speckle(c,w,h,5200,120,255,.55);
- for(const u of[.14,.36,.64,.86]){const g=c.createLinearGradient((u-.07)*w,0,(u+.07)*w,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.2)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect((u-.07)*w,0,.14*w,h)}
- for(let i=0;i<5;i++){c.fillStyle='rgba(0,0,0,.1)';c.fillRect(rnd()*200,rnd()*200,14+rnd()*30,20+rnd()*40)}}));
+const roadTex=tiled(canvasTex(512,512,(c,w,h)=>{c.fillStyle='#cecece';c.fillRect(0,0,w,h);
+ speckle(c,w,h,16000,90,255,.6);speckle(c,w,h,2600,30,90,.7); /* stone chips and pits */
+ for(const u of[.14,.36,.64,.86]){const g=c.createLinearGradient((u-.07)*w,0,(u+.07)*w,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect((u-.07)*w,0,.14*w,h)}
+ for(let i=0;i<5;i++){c.fillStyle='rgba(0,0,0,.13)';c.fillRect(rnd()*440,rnd()*420,24+rnd()*50,40+rnd()*80)}
+ c.strokeStyle='rgba(20,20,20,.55)';c.lineWidth=1.6;for(let i=0;i<14;i++){let x=rnd()*w,y=rnd()*h;c.beginPath();c.moveTo(x,y);for(let k=0;k<7;k++){x+=rnd()*22-11;y+=rnd()*18;c.lineTo(x,y)}c.stroke()}}));
+roadTex.anisotropy=8;
 const grainTex=tiled(canvasTex(128,128,(c,w,h)=>{c.fillStyle='#e6e6e6';c.fillRect(0,0,w,h);speckle(c,w,h,1800,150,255,.6)}),160,160);
 /* one set of road materials; rain swaps to a glossy one */
 const roadDry=mat(0x5a5e68,{map:roadTex,side:THREE.DoubleSide});
@@ -190,6 +193,27 @@ const haloMat=new THREE.PointsMaterial(additive({map:glowTex,color:0xffc98a,size
  const arrowTex=canvasTex(128,64,c=>{c.fillStyle='#ffd23f';c.fillRect(0,0,128,64);c.strokeStyle='#14161c';c.lineWidth=12;for(const x of[22,58,94]){c.beginPath();c.moveTo(x+16,10);c.lineTo(x,32);c.lineTo(x+16,54);c.stroke()}});
  instanced(box(3.4,1.5,.12),new THREE.MeshBasicMaterial({map:arrowTex,color:0xcccccc,side:THREE.DoubleSide}),arrows);
  instanced(box(.14,1.4,.14,0,-1.3,0),mat(0x59606c),arrows)})();
+
+/* curbs, paved sidewalks and guard rails along the main loop */
+(function(){const slab=tiled(canvasTex(128,128,(c,w,h)=>{c.fillStyle='#c9c9c6';c.fillRect(0,0,w,h);speckle(c,w,h,1400,110,230,.5);c.fillStyle='rgba(0,0,0,.35)';for(const y of[0,64])c.fillRect(0,y,w,2);c.fillRect(0,0,2,h);c.fillRect(64,0,2,h)}));slab.anisotropy=4;
+ const at=(p,o,y)=>[p.x-p.tz*o,y,p.z+p.tx*o];
+ /* leave gaps wherever another road meets the loop */
+ const open=(x,z,m)=>!(sgrid.get(cellKey(x,z))||[]).some(([a,b,h])=>segDist(x,z,a,b)<h+m)&&(TOWN||!CROSS.some(([a,b])=>segDist(x,z,a,b)<6.5+m));
+ const make=()=>({v:[],uv:[]}),quad=(g,A,B,C,D,t)=>{g.v.push(...A,...B,...C,...B,...D,...C);g.uv.push(0,t,1,t,0,t+1,1,t,1,t+1,0,t+1)};
+ const add=(g,m)=>{const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(g.v,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(g.uv,2));b.computeVertexNormals();
+  const o=new THREE.Mesh(b,m);o.receiveShadow=true;o.matrixAutoUpdate=false;scene.add(o)};
+ const walk=make(),top=make(),face=make(),rail=make(),post=make();
+ for(let i=0;i<N;i++){const a=path[i],b=path[(i+1)%N],turn=bend(i);
+  for(const s of[-1,1]){const m=at(a,s*(HW+3),0),n=at(b,s*(HW+3),0);if(!open(m[0],m[2],2.5)||!open(n[0],n[2],2.5))continue;
+   const q=(g,o1,y1,o2,y2)=>quad(g,at(a,s*o1,y1),at(a,s*o2,y2),at(b,s*o1,y1),at(b,s*o2,y2),i);
+   q(face,HW+1.6,.03,HW+1.6,.2);q(top,HW+1.6,.2,HW+1.95,.2);q(walk,HW+1.95,.14,HW+4.2,.14);
+   /* rail on the outside of sharp bends; it is solid */
+   if(Math.abs(turn)>.3&&s===Math.sign(turn)){const o=HW+2.6;q(rail,o,.45,o,1.05);const A=at(a,s*o,0),B=at(b,s*o,0);
+    for(let t=0;t<1;t+=.25)solid(A[0]+(B[0]-A[0])*t,A[2]+(B[2]-A[2])*t,.35);
+    quad(post,[A[0]-.1,0,A[2]],[A[0]+.1,0,A[2]],[A[0]-.1,1.1,A[2]],[A[0]+.1,1.1,A[2]],0)}}}
+ const side={side:THREE.DoubleSide};
+ add(walk,mat(0x9a9a98,{map:slab,...side}));add(top,mat(0xc4c4be,side));add(face,mat(0x76767a,side));
+ add(rail,new THREE.MeshPhongMaterial({color:0x9aa2ac,shininess:90,specular:0xffffff,...side}));add(post,mat(0x4a4f57,side))})();
 
 /* tunnel (mountain) and bridge rails (coast) */
 const WALLED=TOWN?[]:[[Math.round(N*.50),Math.round(N*.55),'tunnel'],[Math.round(N*.20),Math.round(N*.27),'bridge']];
