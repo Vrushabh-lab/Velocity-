@@ -149,6 +149,30 @@ const haloMat=new THREE.PointsMaterial(additive({map:glowTex,color:0xffc98a,size
  for(let i=0;i<120;i++){const x=rnd()*1200-650,z=rnd()*1400-650;if(free(x,z,6)&&z>-200){const s=1+rnd()*2.5;rocks.push({x,z,y:s*.4,sx:s,sy:s*(.6+rnd()*.5),sz:s,r:rnd()*3,c:pick([0x8a7f70,0x756c62,0x9a8b76])});solid(x,z,s)}}
  }else{
  city(builds,roofs,boxes,trunks,leaves,rocks,free,pick)}
+ /* skyline detail, industry and planting; own random stream so existing placement is unchanged */
+ const bushes=[],crowns=[],stacks=[];
+ (function(){let q=99;const r=()=>(q=(q*16807)%2147483647)/2147483647,sel=a=>a[r()*a.length|0];
+  for(const b of builds.slice()){const h=b.sy,top=b.y+h/2,put=(list,dx,y,dz,sx,sy,sz,c)=>{const a=b.r||0;list.push({x:b.x+dx*Math.cos(a)+dz*Math.sin(a),z:b.z-dx*Math.sin(a)+dz*Math.cos(a),y,sx,sy,sz,r:a,c})};
+   put(boxes,0,top+.4,0,b.sx+.5,.8,b.sz+.5,sel([0x505257,0x41444b,0x5f5b55])); /* parapet */
+   put(boxes,0,b.y-h/2+2,0,b.sx+.5,4,b.sz+.5,sel([0x2c2f36,0x4b3f38,0x39424a])); /* street-level storey */
+   put(boxes,0,b.y-h/2+4.2,0,b.sx+1.4,.35,b.sz+1.4,sel([0x8a2f2a,0x2f4f6a,0x6b6b66,0xa08a5a]));
+   if(h>34&&r()<.6){const th=h*(.18+r()*.22);put(builds,0,top+th/2,0,b.sx*.66,th,b.sz*.66,b.c);put(boxes,0,top+th+.3,0,b.sx*.7,.6,b.sz*.7,0x55585f);if(r()<.5)put(boxes,0,top+th+5,0,.3,9,.3,0x8a8f99)}
+   else for(let i=0;i<3;i++)put(boxes,(r()-.5)*b.sx*.6,top+1.4,(r()-.5)*b.sz*.6,1.5+r()*2.5,1.2+r()*1.4,1.5+r()*2.5,sel([0x8d9096,0x666a72,0xaaa79e]))}
+  const clear=(x,z,d)=>!builds.some(b=>Math.abs(b.x-x)<b.sx/2+d&&Math.abs(b.z-z)<b.sz/2+d);
+  /* warehouses with corrugated roofs, chimneys and storage tanks */
+  for(let i=0,n=0;i<1500&&n<22;i++){const x=r()*1100-700,z=r()*1200-700;if(roadDist(x,z)>HW+90||!free(x,z,16)||!clear(x,z,13)||stacks.some(o=>Math.hypot(o.x-x,o.z-z)<34))continue;n++;
+   const c=sel([0x7d8288,0x8a5f4c,0x66757a,0x9b927f]);boxes.push({x,z,y:4.5,sx:22,sy:9,sz:22,c});solid(x,z,11,true);
+   for(let k=-9;k<=9;k+=3)boxes.push({x:x+k,z,y:9.3,sx:1.6,sy:.6,sz:22.6,c:0x4a4e55});
+   for(const k of[-6,0,6])boxes.push({x:x+k,z:z+11.05,y:2.6,sx:4,sy:5.2,sz:.2,c:0x2a2d33});
+   if(n%2)stacks.push({x:x+8,z:z-8,y:0,sx:1.3,sy:24+r()*14,sz:1.3,c:0x9a6a58});else stacks.push({x:x-6,z:z-6,y:9,sx:4.5,sy:5,sz:4.5,c:0xb9bcc0})}
+  /* bushes and broadleaf trees beside the loop */
+  for(let i=0;i<N;i+=3)for(const s of[-1,1]){const p=path[i],o=s*(HW+6+r()*9),x=p.x-p.tz*o,z=p.z+p.tx*o;if(!free(x,z,1)||!clear(x,z,2))continue;
+   const c=sel([0x3f5f36,0x4c6b3a,0x5a6e3c,0x34523a]);
+   if(r()<.3){trunks.push({x,z,y:1.6,sx:1,sy:3.2,sz:1});for(const [dx,dy,k] of[[0,4.4,2.4],[1.3,3.7,1.6],[-1.2,3.9,1.7]])crowns.push({x:x+dx,z,y:dy,sx:k,sy:k*.85,sz:k,r:r()*6,c});solid(x,z,.6)}
+   else{const k=.5+r()*.8;bushes.push({x,z,y:k*.45,sx:k*1.4,sy:k*.8,sz:k*1.2,r:r()*6,c})}}})();
+ instanced(new THREE.IcosahedronGeometry(1,1),mat(0xffffff),crowns,true);
+ instanced(new THREE.IcosahedronGeometry(1,0),mat(0xffffff),bushes);
+ instanced(new THREE.CylinderGeometry(.8,1,1,10).translate(0,.5,0),mat(0xffffff),stacks,true);
  instanced(box(1,1,1),mat(0xffffff),boxes);
  if(TOWN)instanced(new THREE.ConeGeometry(.75,1,4).rotateY(Math.PI/4).translate(0,.5,0),mat(0xffffff),boxes.filter(b=>b.roof).map(b=>({x:b.x,z:b.z,y:b.y+b.sy/2,sx:b.sx,sy:3,sz:b.sz,r:b.r,c:b.roof})));
  instanced(box(1,1,1),bMat,builds);
