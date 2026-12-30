@@ -1,10 +1,12 @@
 /* ---------- particles ---------- */
 const puffTex=canvasTex(32,32,c=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,32,32)});
 const pool=[];for(let i=0;i<80;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false}));s.visible=false;scene.add(s);pool.push({s,life:0,max:.8,size:1,op:1})}
-let pi=0;function puff(x,y,z,col,size,life,op){const p=pool[pi=(pi+1)%PRE[S.preset].parts];p.life=p.max=life||.8;p.size=size||1;p.op=op||.8;p.s.material.color.set(col||0xe6e6eb);p.s.material.opacity=p.op;p.s.scale.setScalar(p.size*.8);p.s.visible=true;p.s.position.set(x+(Math.random()-.5)*.4,y,z+(Math.random()-.5)*.4)}
-const sparks=[],sparkGeo=new THREE.BoxGeometry(.09,.09,.45),sparkMat=new THREE.MeshBasicMaterial({color:0xffc04a});
-for(let i=0;i<24;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.visible=false;scene.add(m);sparks.push({m,life:0,vx:0,vy:0,vz:0})}
-let ki=0;function spark(x,y,z){const k=sparks[ki=(ki+1)%sparks.length];k.life=.35;k.m.visible=true;k.m.position.set(x,y,z);k.vx=(Math.random()-.5)*14;k.vy=2+Math.random()*6;k.vz=(Math.random()-.5)*14;k.m.rotation.y=Math.atan2(k.vx,k.vz)}
+let pi=0;function puff(x,y,z,col,size,life,op){const p=pool[pi=(pi+1)%PRE[S.preset].parts];p.life=p.max=life||.8;p.size=size||1;p.op=op||.8;p.s.material.color.set(col||0xe6e6eb);p.s.material.opacity=p.op;p.s.scale.setScalar(p.size*.8);p.s.material.rotation=Math.random()*6.28;p.s.visible=true;p.s.position.set(x+(Math.random()-.5)*.4,y,z+(Math.random()-.5)*.4)}
+const sparks=[],sparkGeo=new THREE.BoxGeometry(.09,.09,.45),sparkMat=new THREE.MeshBasicMaterial(additive({color:0xffb23a}));
+for(let i=0;i<96;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.visible=false;scene.add(m);sparks.push({m,life:0,vx:0,vy:0,vz:0})}
+let ki=0;function spark(x,y,z){for(let n=0;n<4;n++){const k=sparks[ki=(ki+1)%sparks.length];k.life=.35;k.m.visible=true;k.m.position.set(x,y,z);k.vx=(Math.random()-.5)*14;k.vy=2+Math.random()*6;k.vz=(Math.random()-.5)*14;k.m.rotation.y=Math.atan2(k.vx,k.vz);k.m.scale.z=.7+Math.random()*1.6}}
+/* orange pop from the exhaust on an upshift */
+const popGlow=new THREE.Sprite(new THREE.SpriteMaterial(additive({map:glowTex,color:0xff8a2a})));popGlow.visible=false;popGlow.scale.setScalar(1.3);scene.add(popGlow);
 const flashSprite=new THREE.Sprite(new THREE.SpriteMaterial(additive({map:glowTex,color:0xffcf7a})));flashSprite.visible=false;scene.add(flashSprite);let flashT=0;
 function crashFlash(x,y,z,v){flashT=.16;flashSprite.position.set(x,y,z);flashSprite.scale.setScalar(clamp(v*.18,1,5));flashSprite.visible=true}
 

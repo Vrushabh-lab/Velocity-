@@ -19,6 +19,9 @@ function camUpdate(dt){const P=P1,sp=Math.abs(P.v||0),k=S.camDist/100;
  /* road buzz above about 180 km/h */
  const buzzAmt=S.shake&&state==='drive'?clamp((Math.abs(P.v||0)-50)/45,0,1)*(P.boost?1.6:1):0;if(buzzAmt){cam.position.y+=(Math.random()-.5)*buzzAmt*.045;cam.position.x+=(Math.random()-.5)*buzzAmt*.03}
  cam.lookAt(camAt);
+ if(S.shake&&P.shake>0)cam.rotateZ((Math.random()-.5)*P.shake*.07);
+ /* edge blur grows above about 120 km/h; High and Ultra only */
+ const mb=S.preset>1&&state==='drive'?clamp((Math.abs(P.v||0)-33)/35+(P.boost?.35:0),0,1):0;$('blur').style.opacity=mb;$('blur').style.display=mb>.03?'block':'none';
  const inside=camMode===2&&state==='drive';P.m.body.visible=!(inside&&blend>.6);for(const w of P.m.wheels)w.parent.visible=P.m.body.visible;
  $('cockpit').classList.toggle('hide',!(inside&&blend>.6));$('wheel').style.transform='translateX(-50%) rotate('+(-P.steer*100|0)+'deg)';
  const fov=(camMode===4?52:camMode>1?70:60)+sp*.14+(P.boost?8:0);cam.fov+=(fov-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix()}
@@ -34,7 +37,9 @@ function syncPlayer(dt){const P=P1,c=P.m,v=P.v||0,k=P.st.spring,damp=2*Math.sqrt
  P.heave=clamp(P.heave,-.2,.12);
  c.body.rotation.set(P.pitch,0,P.roll);c.body.position.y=P.heave+Math.sin(performance.now()*.03)*.005*Math.min(1,Math.abs(v)/30);
  c.wheels.forEach(w=>w.rotation.x+=v*dt/.42);c.front.forEach(f=>f.rotation.y=P.steer*.45*(P.drift&&P.steer*P.drift<0?1.3:1));
- c.flames.forEach(f=>{f.visible=P.boost;f.scale.set(1,1,.75+Math.random()*.55)});
+ if(dt&&P.gear>(P.lastGear||1)&&v>15)P.pop=.12;P.lastGear=P.gear;P.pop=Math.max(0,(P.pop||0)-dt);
+ popGlow.visible=P.pop>0;popGlow.position.set(P.x-Math.sin(P.h)*2.6,P.y+.5,P.z-Math.cos(P.h)*2.6);
+ c.flames.forEach(f=>{f.visible=P.boost||P.pop>0;f.scale.set(1,1,.75+Math.random()*.55)});
  c.setBrake(state==='drive'&&R.count<=0&&(!!input.brake&&v>.5||!!input.hand&&Math.abs(v)>2));
  c.blob.position.y=.12-P.y;c.blob.visible=!renderer.shadowMap.enabled;
  const ground=P.y<.1,sliding=(P.drift&&P.slip>5)||P.slip>9,off=roadDist(P.x,P.z)>HW+.5;
@@ -44,7 +49,7 @@ function syncPlayer(dt){const P=P1,c=P.m,v=P.v||0,k=P.st.spring,damp=2*Math.sqrt
   if(!dt||!ground||R.count>0)return;
   if(off&&Math.abs(v)>7&&Math.random()<.45)puff(x,.3,z,P.x<-240&&P.z>-220?0xd9ae6c:P.x>540?0xe6d3a0:0x8d7b5c,1.1,.7,.65);
   else if(S.rain&&Math.abs(v)>18&&Math.random()<.5)puff(x,.3,z,0xc8d8f0,.9,.45,.4);
-  else if(sliding&&Math.random()<.6)puff(x,.35,z,0xe6e6eb,1.2,.9,.7)});
+  else if(sliding){puff(x,.35,z,0xe6e6eb,1.2,1.1,.6);if(Math.random()<.5)puff(x,.55,z,0xbfc2c8,1.7,1.5,.35)}});
  sun.position.set(P.x+40,70,P.z+20);sun.target.position.set(P.x,0,P.z)}
 function effects(dt){for(const k of sparks)if(k.life>0){k.life-=dt;k.vy-=20*dt;k.m.position.x+=k.vx*dt;k.m.position.y+=k.vy*dt;k.m.position.z+=k.vz*dt;if(k.life<=0)k.m.visible=false}
  if(flashT>0&&(flashT-=dt)<=0)flashSprite.visible=false;
