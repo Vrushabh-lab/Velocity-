@@ -324,7 +324,7 @@ const envMap=new THREE.CubeTexture(envFaces);
 const css=h=>'#'+h.toString(16).padStart(6,'0');
 function paintEnv(top,hor,night){envFaces.forEach((cv,i)=>{const x=cv.getContext('2d');
   if(i===2){x.fillStyle=css(top);x.fillRect(0,0,64,64)}else if(i===3){x.fillStyle='#24262b';x.fillRect(0,0,64,64)}
-  else{const g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,css(top));g.addColorStop(.48,css(hor));g.addColorStop(.52,'#3a3d44');g.addColorStop(1,'#16181c');x.fillStyle=g;x.fillRect(0,0,64,64);
+  else{const g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,css(top));g.addColorStop(.48,css(hor));g.addColorStop(.52,'#3a3d44');g.addColorStop(1,'#16181c');x.fillStyle=g;x.fillRect(0,0,64,64);x.fillStyle=night?'rgba(150,180,255,.18)':'rgba(255,255,255,.45)';x.fillRect(0,25,64,3);
    for(let k=0;k<(night?9:3);k++){x.fillStyle=night?(k%2?'#ffd98a':'#7fd0ff'):'rgba(255,255,255,.8)';x.fillRect((k*23+i*11)%58,night?22+(k*7)%10:12+k*6,night?3:14,night?5:3)}}});envMap.needsUpdate=true}
 
 /* scenery never moves, so skip rebuilding its transforms every frame */
