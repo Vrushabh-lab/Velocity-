@@ -52,7 +52,8 @@ function effects(dt){for(const k of sparks)if(k.life>0){k.life-=dt;k.vy-=20*dt;k
  ambience(dt)}
 /* things that also move behind the menu: sky, sea and rain */
 function ambience(dt){sky.position.set(cam.position.x,0,cam.position.z);seaTex.offset.y=(seaTex.offset.y+dt*.12)%1;
- if(rain.visible){const n=PRE[S.preset].rain;for(let i=0;i<n;i++){const k=i*6;let y=rainPos[k+1]-30*dt;if(y<0)y+=25;rainPos[k+1]=y;rainPos[k+4]=y+.9}rainGeo.attributes.position.needsUpdate=true;rain.position.set(cam.position.x,0,cam.position.z)}}
+ if(rain.visible){const n=PRE[S.preset].rain;for(let i=0;i<n;i++){const k=i*6;let y=rainPos[k+1]-30*dt;if(y<0)y+=25;rainPos[k+1]=y;rainPos[k+4]=y+.9}rainGeo.attributes.position.needsUpdate=true;rain.position.set(cam.position.x,0,cam.position.z);
+  for(let i=0;i<splashPos.length;i+=3){splashPos[i]=cam.position.x+Math.random()*40-20;splashPos[i+1]=.14+Math.random()*.12;splashPos[i+2]=cam.position.z+Math.random()*40-20}splashGeo.attributes.position.needsUpdate=true}}
 let lodT=0;
 function lod(){const far=PRE[S.preset].far,near=S.preset?75:45;
  /* other cars lose small parts, then disappear into the fog, as they get further away */

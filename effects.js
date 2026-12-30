@@ -38,6 +38,12 @@ function dynTick(dt){if(!S.autoRes||dt>=.1&&!dynN)return;dynT+=dt;dynN++;if(dynT
 function resize(){const P=PRE[S.preset],w=innerWidth,h=innerHeight;
  let pr=Math.min(devicePixelRatio||1,P.pr)*S.scale/100;pr=Math.min(pr,Math.sqrt(2.1e6/(w*h)));pr=Math.max(.4,pr*dyn);
  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();checkRotate()}
+/* wet asphalt mirrors the sky at glancing angles, more strongly in the puddles */
+roadWet.specularMap=tiled(canvasTex(256,256,(c,w,h)=>{c.fillStyle='#555';c.fillRect(0,0,w,h);for(let i=0;i<26;i++){const x=rnd()*w,y=rnd()*h,r=10+rnd()*34,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.6,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}}));
+Object.assign(roadWet,{envMap,reflectivity:.42,combine:THREE.MixOperation});roadWet.shininess=110;lacquer(roadWet);
+/* drops bursting on the road around the car */
+const splashGeo=new THREE.BufferGeometry(),splashPos=new Float32Array(220*3);splashGeo.setAttribute('position',new THREE.BufferAttribute(splashPos,3).setUsage(THREE.DynamicDrawUsage));
+const splash=new THREE.Points(splashGeo,new THREE.PointsMaterial({color:0xcfe0ff,size:.11,transparent:true,opacity:.7,depthWrite:false}));splash.frustumCulled=false;scene.add(splash);
 /* 0 day, 1 sunset, 2 night, 3 sunrise, 4 dusk: top and horizon colours for clear and rain, light strengths, sun or moon */
 const SKY=[{top:0x5b7492,hor:0xbcc0bc,rt:0x4d5763,rh:0x858e96,h:.66,s:.96,w:.08,orb:0xfff0cc,at:[-260,330,520],os:150,cl:0xd5d8da,sc:0xffdfb0,hc:0xb8c8dc},
  {top:0x3a3f86,hor:0xffa564,rt:0x39384f,rh:0x93706a,h:.62,s:.72,w:.5,orb:0xffb45a,at:[-620,95,260],os:240,cl:0xffc7a8,sc:0xffb070,hc:0xffd6c0},
@@ -60,7 +66,7 @@ function paintSky(A,B,k,env){const P=PRE[S.preset],fog=S.fog&&!S.rain,T=k<.5?A:B
  cloudMat.color.set(wet?(night?0x252b3a:0x6d7683):T.cl);cloudMat.opacity=night&&!wet?.35:1;
  /* lamps and headlights */
  const t=SKY.indexOf(T),dim=night||wet||fog,on=t>0||wet||fog;lampMat.color.set(on?0xfff0c8:0x8a929e);haloMat.visible=on;haloMat.opacity=night?.6:.25;
- poolMat.visible=t>0;poolMat.opacity=night?.3:.12;beamMat.visible=dim;beamMat.opacity=night?.55:.25}
+ poolMat.visible=t>0;poolMat.opacity=night?.3:.12;coneMat.visible=night;streakMat.visible=on&&(wet||night);streakMat.opacity=wet?(night?.75:.3):.12;beamMat.visible=dim;beamMat.opacity=night?.55:.25}
 /* "changing sky": each time of day holds, then fades into the next while you drive */
 function skyTick(dt){if(!S.cycle||state!=='drive')return;skyClock+=dt;if((skyStep-=dt)>0)return;skyStep=.25;
  const span=HOLD+FADE,i=(CYCLE.indexOf(S.time)+Math.floor(skyClock/span))%5,k=clamp((skyClock%span-HOLD)/FADE,0,1),a=CYCLE[i],b=CYCLE[(i+1)%5],now=k<.5?a:b;
@@ -70,8 +76,8 @@ function applySettings(){const P=PRE[S.preset],sh=P.shadow>0;dynReset();applyCon
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
  cam.far=Math.max(P.far+600,1500);
  tod=S.time;skyClock=0;paintSky(SKY[tod],SKY[tod],0,true);
- roadMeshes.forEach(m=>m.material=S.rain?roadWet:roadDry);if(S.rain)roadWet.color.set(SKY[tod]===SKY[2]?0x262b36:0x343a46);
- rain.visible=S.rain;rainGeo.setDrawRange(0,P.rain*2);
+ roadMeshes.forEach(m=>m.material=S.rain?roadWet:roadDry);roadWet.reflectivity=SKY[tod]===SKY[2]?.24:.3;if(S.rain)roadWet.color.set(SKY[tod]===SKY[2]?0x262b36:0x343a46);
+ rain.visible=splash.visible=S.rain;rainGeo.setDrawRange(0,P.rain*2);
  /* battery saver keeps a flat sky and untextured ground */
  const rich=S.preset>0;
  /* cinematic grade; skipped on Low to save frame time */

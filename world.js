@@ -129,6 +129,9 @@ function instanced(geo,material,list,detail){const by=new Map();list.forEach(o=>
 const glowTex=canvasTex(64,64,c=>{const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64)});
 const additive=o=>Object.assign({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending},o);
 const poolMat=new THREE.MeshBasicMaterial(additive({map:glowTex,color:0xffc878,opacity:.42,polygonOffset:true,polygonOffsetFactor:-2}));
+/* long smears of lamp light on the road, and faint shafts under each lamp */
+const streakMat=new THREE.MeshBasicMaterial(additive({map:glowTex,color:0xffc070,opacity:.5,polygonOffset:true,polygonOffsetFactor:-3}));
+const coneMat=new THREE.MeshBasicMaterial(additive({color:0xffc988,opacity:.035,side:THREE.DoubleSide}));
 const lampMat=new THREE.MeshBasicMaterial({color:0x777f8a});
 const haloMat=new THREE.PointsMaterial(additive({map:glowTex,color:0xffc98a,size:3.5}));
 
@@ -212,6 +215,8 @@ const haloMat=new THREE.PointsMaterial(additive({map:glowTex,color:0xffc98a,size
  instanced(merge([[new THREE.CylinderGeometry(.11,.17,7.8,6).translate(0,3.9,0)],[box(.14,.14,2.8,0,7.8,1.3)]]),mat(0x59606c),lamps);
  instanced(box(.45,.18,.8,0,7.72,2.6),lampMat,lamps);
  instanced(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),poolMat,pools);
+ instanced(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),streakMat,lamps.map((l,i)=>({x:pools[i].x,z:pools[i].z,y:.15,sx:24,sy:1,sz:2.2,r:l.r})));
+ instanced(new THREE.ConeGeometry(3.6,7.5,14,1,true).translate(0,3.85,2.6),coneMat,lamps,true);
  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(halos,3));scene.add(new THREE.Points(hg,haloMat));
  instanced(merge([[box(.14,.8,.14,0,.4,0),0xe9edf2],[box(.16,.14,.16,0,.72,0),0xff5a2a]]),new THREE.MeshBasicMaterial({vertexColors:true}),posts,true);
  const arrowTex=canvasTex(128,64,c=>{c.fillStyle='#ffd23f';c.fillRect(0,0,128,64);c.strokeStyle='#14161c';c.lineWidth=12;for(const x of[22,58,94]){c.beginPath();c.moveTo(x+16,10);c.lineTo(x,32);c.lineTo(x+16,54);c.stroke()}});
