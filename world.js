@@ -45,6 +45,13 @@ if(TOWN){const node=n=>{const [x,z,main]=NODES[n],p=main?path[nearestAny(x,z)]:n
   for(let i=0;i<=n;i++){const t=i/n,u=1-t,q=k=>u*u*A[k]+2*u*t*C[k]+t*t*B[k],d=k=>2*u*(C[k]-A[k])+2*t*(B[k]-C[k]),l=Math.hypot(d(0),d(1))||1;pts.push({x:q(0),z:q(1),tx:d(0)/l,tz:d(1)/l})}
   roads.push({a,b,w,pts});for(let i=0;i<n;i++)STREETS.push([pts[i],pts[i+1],w/2])}}
 else CROSS.forEach(([a,b])=>STREETS.push([a,b,HW]));
+/* Saltmarsh hill: the forest road f0-f1-f2 climbs and descends, with earth slopes either side */
+const HILL={H:10,ramp:180,c:7.5,skirt:18,pts:[]};
+if(TOWN){for(const [a,b] of[['f0','f1'],['f1','f2']])for(const p of roads.find(r=>r.a===a&&r.b===b).pts){const q=HILL.pts[HILL.pts.length-1],d=q?Math.hypot(p.x-q.x,p.z-q.z):0;if(!q||d>.1)HILL.pts.push({x:p.x,z:p.z,tx:p.tx,tz:p.tz,s:q?q.s+d:0})}
+ const len=HILL.pts[HILL.pts.length-1].s;for(const p of HILL.pts){const t=clamp(Math.min(p.s,len-p.s)/HILL.ramp,0,1);p.h=HILL.H*t*t*(3-2*t)}}
+function hillH(x,z){const {pts,c,skirt}=HILL;if(x<690||x>1135||z<440)return 0;let best=1e9,h=0;
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);if(d<best){best=d;h=a.h+(b.h-a.h)*t}}
+ return h*clamp((c+skirt-best)/skirt,0,1)}
 /* segments are bucketed so a lookup only checks nearby roads */
 for(const s of STREETS){const [a,b]=s,c=v=>Math.floor(v/40);for(let i=c(Math.min(a.x,b.x)-60);i<=c(Math.max(a.x,b.x)+60);i++)for(let j=c(Math.min(a.z,b.z)-60);j<=c(Math.max(a.z,b.z)+60);j++){const k=i+','+j;(sgrid.get(k)||sgrid.set(k,[]).get(k)).push(s)}}
 /* measured so that "more than HW away" means off the road, whatever its width */
@@ -286,7 +293,15 @@ if(TOWN){const r=roads.find(r=>r.a==='r2'&&r.b==='r3'),pts=r.pts.filter(p=>p.x>-
   put(conc,off*2+.8,.6,5.3,0,7.8);if(i%3===0)put(lamp,4,.12,1.2,0,7.4);
   if(i===0||i===pts.length-1){put(trim,off*2+3,2,1.2,0,8.8);for(const s of[-1,1])put(trim,2,9.8,1.2,s*(off+.5),4.9)}});
  for(const [list,m] of[[conc,mat(0x77726a,{map:grainTex})],[trim,mat(0x9a4a32)],[lamp,new THREE.MeshBasicMaterial({color:0xffd98a})]])scene.add(new THREE.Mesh(merge(list),m))}
-function groundH(x,z,y){if(TOWN&&Math.abs(z-FLY.z)<FLY.w){const h=flyH(x);if(h>0&&h-y<1)return h}for(const r of ramps){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>64)continue;const u=dx*Math.sin(r.h)+dz*Math.cos(r.h)+r.L/2,v=dx*Math.cos(r.h)-dz*Math.sin(r.h);if(u>=0&&u<=r.L&&Math.abs(v)<r.W/2){const h=r.H*u/r.L;if(h-y<1)return h}}return 0}
+/* hill surface: earth banks, then the road on top */
+if(TOWN){const {pts,c,skirt}=HILL;
+ const strip=(cols,m)=>{const v=[],uv=[],idx=[],n=cols.length;pts.forEach((p,i)=>{for(const [o,k,lift] of cols){v.push(p.x-p.tz*o,p.h*k+lift,p.z+p.tx*o);uv.push(o/13+.5,p.s/13)}
+   if(i<pts.length-1)for(let j=0;j<n-1;j++){const q=i*n+j;idx.push(q,q+1,q+n,q+1,q+n+1,q+n)}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();scene.add(new THREE.Mesh(g,m))};
+ strip([[-c-skirt,0,.02],[-c,1,.02],[c,1,.02],[c+skirt,0,.02]],mat(0x69703a,{map:grainTex,side:THREE.DoubleSide}));
+ strip([[-6.5,1,.18],[6.5,1,.18]],mat(0x6a6d74,{map:roadTex,side:THREE.DoubleSide}));
+ strip([[-.15,1,.22],[.15,1,.22]],mat(0xffd23a,{side:THREE.DoubleSide}))}
+function groundH(x,z,y){if(TOWN){const h=hillH(x,z);if(h>0&&h-y<1)return h}if(TOWN&&Math.abs(z-FLY.z)<FLY.w){const h=flyH(x);if(h>0&&h-y<1)return h}for(const r of ramps){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>64)continue;const u=dx*Math.sin(r.h)+dz*Math.cos(r.h)+r.L/2,v=dx*Math.cos(r.h)-dz*Math.sin(r.h);if(u>=0&&u<=r.L&&Math.abs(v)<r.W/2){const h=r.H*u/r.L;if(h-y<1)return h}}return 0}
 
 /* Velocity City: downtown in the south and centre, docks in the east, open highway north, wooded hills west */
 function city(builds,roofs,boxes,trunks,leaves,rocks,free,pick){
@@ -312,7 +327,7 @@ function junctions(boxes){const arms={};
    put(off,2.5,.3,5,.3,0x3a3f4a);put(off,5.6,.6,1.4,.6,0x22252b);put(off,6,.65,.3,.65,0xff3b30);solid(x,z,.3)}}}
 function town(builds,boxes,trunks,leaves,free,pick){
  const block=(x,z,w,h,d,c,o)=>{boxes.push(Object.assign({x,z,y:h/2,sx:w,sy:h,sz:d,c},o));solid(x,z,Math.max(w,d)/2,true)};
- const tree=(x,z)=>{const h=2+rnd()*2,k=.8+rnd()*.6;trunks.push({x,z,y:h/2,sx:1,sy:h,sz:1});leaves.push({x,z,y:h*.7,sx:2.2*k,sy:6*k,sz:2.2*k,r:rnd()*6,c:pick([0xb5561f,0xc98a24,0x8f3b1c,0x8a7a2a,0x5c6b2e])});solid(x,z,.7)};
+ const tree=(x,z)=>{const h=2+rnd()*2,k=.8+rnd()*.6;trunks.push({x,z,y:h/2,sx:1,sy:h,sz:1});leaves.push({x,z,y:h*.7,sx:2.2*k,sy:6*k,sz:2.2*k,r:rnd()*6,c:pick([0xb5561f,0xc98a24,0x8f3b1c,0x8a7a2a,0x5c6b2e])});solid(x,z,.7);const g=hillH(x,z);trunks[trunks.length-1].y+=g;leaves[leaves.length-1].y+=g};
  const zone=(x,z)=>Math.hypot(x-220,z+180)<105||(x>140&&x<330&&z>60&&z<200)||Math.hypot(x+110,z-250)<120,placed=[];
  for(const r of roads)if(r.w<=16&&district(r.pts[r.pts.length>>1].x,r.pts[r.pts.length>>1].z)==='ELMRIDGE')for(let i=3;i<r.pts.length-3;i+=5)for(const s of[-1,1]){const p=r.pts[i],o=s*(r.w/2+10),x=p.x-p.tz*o,z=p.z+p.tx*o;
   if(zone(x,z)||!free(x,z,6.5)||placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<14))continue;placed.push([x,z]);
