@@ -59,6 +59,8 @@ const roadTex=tiled(canvasTex(512,512,(c,w,h)=>{c.fillStyle='#cecece';c.fillRect
  for(let i=0;i<5;i++){c.fillStyle='rgba(0,0,0,.13)';c.fillRect(rnd()*440,rnd()*420,24+rnd()*50,40+rnd()*80)}
  c.strokeStyle='rgba(20,20,20,.55)';c.lineWidth=1.6;for(let i=0;i<14;i++){let x=rnd()*w,y=rnd()*h;c.beginPath();c.moveTo(x,y);for(let k=0;k<7;k++){x+=rnd()*22-11;y+=rnd()*18;c.lineTo(x,y)}c.stroke()}}));
 roadTex.anisotropy=8;
+/* Open City only: long, branching cracks for worn asphalt */
+if(TOWN){const c=roadTex.image.getContext('2d');c.strokeStyle='rgba(15,12,8,.4)';c.lineWidth=1.3;for(let i=0;i<22;i++){let x=rnd()*512,y=rnd()*512;c.beginPath();c.moveTo(x,y);for(let k=0;k<9;k++){x+=rnd()*36-18;y+=rnd()*24-8;c.lineTo(x,y);if(k%4===2){c.lineTo(x+rnd()*40-20,y+rnd()*10);c.moveTo(x,y)}}c.stroke()}}
 const grainTex=tiled(canvasTex(128,128,(c,w,h)=>{c.fillStyle='#e6e6e6';c.fillRect(0,0,w,h);speckle(c,w,h,1800,150,255,.6)}),160,160);
 /* one set of road materials; rain swaps to a glossy one */
 const roadDry=mat(0x5a5e68,{map:roadTex,side:THREE.DoubleSide});
@@ -97,7 +99,7 @@ let seaTex,groundMesh;
  const K={dock:C(0x7a746c),sand:C(0xe2cd93),city:C(0x666b73),desert:C(0xcf9d58),forest:C(0x45743e),grass:C(0x649a48)},mix=(e,v)=>clamp((v-e)/30+.5,0,1);
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),c=TOWN?K.grass.clone().lerp(K.forest,mix(270,-x)).lerp(K.city,Math.max(mix(600,-z),0)).lerp(K.sand,mix(1390,x)):CITY?K.city.clone().lerp(K.forest,Math.min(mix(250,-x),mix(-100,z))).lerp(K.dock,mix(260,x)).lerp(K.grass,mix(520,z)).lerp(K.sand,mix(580,x)):K.grass.clone().lerp(K.forest,mix(220,z)).lerp(K.desert,mix(240,-x)).lerp(K.city,mix(220,-z)).lerp(K.sand,mix(555,x));
   c.multiplyScalar(.93+rnd()*.14);col.push(c.r,c.g,c.b)}
- g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));const m=groundMesh=new THREE.Mesh(g,mat(0xffffff,{vertexColors:true,map:grainTex}));m.receiveShadow=true;m.renderOrder=1;scene.add(m);
+ g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));const m=groundMesh=new THREE.Mesh(g,mat(0xffffff,{vertexColors:true,map:grainTex}));m.receiveShadow=true;m.renderOrder=1;scene.add(m);if(TOWN)m.material.color.set(0xd2b890);
  seaTex=tiled(canvasTex(128,128,(c,w,h)=>{c.fillStyle='#c4d4e4';c.fillRect(0,0,w,h);for(let i=0;i<90;i++){c.fillStyle=rnd()<.5?'rgba(255,255,255,.6)':'rgba(60,100,150,.35)';c.fillRect(rnd()*w,rnd()*h,8+rnd()*22,2)}}),24,48);
  const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,1800),new THREE.MeshPhongMaterial({color:0x2288c8,map:seaTex,shininess:90,specular:0x99bbdd}));sea.rotation.x=-Math.PI/2;sea.position.set(TOWN?1850:1080,.3,0);scene.add(sea);
  const surf=new THREE.Mesh(new THREE.PlaneGeometry(5,1800),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:.6}));surf.rotation.x=-Math.PI/2;surf.position.set(TOWN?1401:631,.34,0);scene.add(surf)})();
@@ -287,7 +289,7 @@ function junctions(boxes){const arms={};
    put(off,2.5,.3,5,.3,0x3a3f4a);put(off,5.6,.6,1.4,.6,0x22252b);put(off,6,.65,.3,.65,0xff3b30);solid(x,z,.3)}}}
 function town(builds,boxes,trunks,leaves,free,pick){
  const block=(x,z,w,h,d,c,o)=>{boxes.push(Object.assign({x,z,y:h/2,sx:w,sy:h,sz:d,c},o));solid(x,z,Math.max(w,d)/2,true)};
- const tree=(x,z)=>{const h=2+rnd()*2,k=.8+rnd()*.6;trunks.push({x,z,y:h/2,sx:1,sy:h,sz:1});leaves.push({x,z,y:h*.7,sx:2.2*k,sy:6*k,sz:2.2*k,r:rnd()*6,c:pick([0x2e7d46,0x3c8f4a,0x256b3f,0x4f9440])});solid(x,z,.7)};
+ const tree=(x,z)=>{const h=2+rnd()*2,k=.8+rnd()*.6;trunks.push({x,z,y:h/2,sx:1,sy:h,sz:1});leaves.push({x,z,y:h*.7,sx:2.2*k,sy:6*k,sz:2.2*k,r:rnd()*6,c:pick([0xb5561f,0xc98a24,0x8f3b1c,0x8a7a2a,0x5c6b2e])});solid(x,z,.7)};
  const zone=(x,z)=>Math.hypot(x-220,z+180)<105||(x>140&&x<330&&z>60&&z<200)||Math.hypot(x+110,z-250)<120,placed=[];
  for(const r of roads)if(r.w<=16&&district(r.pts[r.pts.length>>1].x,r.pts[r.pts.length>>1].z)==='ELMRIDGE')for(let i=3;i<r.pts.length-3;i+=5)for(const s of[-1,1]){const p=r.pts[i],o=s*(r.w/2+10),x=p.x-p.tz*o,z=p.z+p.tx*o;
   if(zone(x,z)||!free(x,z,6.5)||placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<14))continue;placed.push([x,z]);

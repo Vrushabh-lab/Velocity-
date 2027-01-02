@@ -59,10 +59,14 @@ function paintSky(A,B,k,env){const P=PRE[S.preset],fog=S.fog&&!S.rain,T=k<.5?A:B
  const mix=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),k).getHex(),num=(a,b)=>a+(b-a)*k;
  let top=mix(wet?A.rt:A.top,wet?B.rt:B.top),hor=mix(wet?A.rh:A.hor,wet?B.rh:B.hor);
  if(fog){const grey=night?0x2a3040:0xb7bec6;hor=new THREE.Color(hor).lerp(new THREE.Color(grey),.75).getHex();top=new THREE.Color(top).lerp(new THREE.Color(grey),.55).getHex()}
+ /* Open City daytime haze: olive above, dusty gold at the horizon */
+ const haze=TOWN&&!night,tint=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
+ if(haze){const t=wet||fog?.25:.6;top=tint(top,0x6f7a5e,t);hor=tint(hor,0xcbbd85,t)}
  paintDome(top,hor);if(env)paintEnv(top,hor,night);
  scene.background=new THREE.Color(hor);scene.fog.color.set(hor);scene.fog.near=P.far*(fog?.04:wet?.08:.16);scene.fog.far=P.far*(fog?.4:wet?.75:1);
  const s=num(A.s,B.s),w=num(A.w,B.w);
  hemi.intensity=num(A.h,B.h);hemi.color.set(mix(A.hc,B.hc));sun.intensity=wet||fog?s*.5:s;sun.color.set(mix(A.sc,B.sc));
+ if(haze){sun.color.lerp(new THREE.Color(0xffd58a),.45);hemi.color.lerp(new THREE.Color(0xd8d2a0),.4);scene.fog.near*=.6;scene.fog.far*=.9}
  bMat.emissiveIntensity=wet||fog?Math.max(.35,w):w;
  orb.material.color.set(T.orb);orb.position.set(...T.at);orb.scale.setScalar(T.os*.7);orb.visible=!wet&&!fog;stars.visible=night&&!wet&&!fog;
  cloudMat.color.set(wet?(night?0x252b3a:0x6d7683):T.cl);cloudMat.opacity=night&&!wet?.35:1;
