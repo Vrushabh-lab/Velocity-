@@ -307,8 +307,16 @@ function town(builds,boxes,trunks,leaves,free,pick){
  boxes.push({x:-110,z:250,y:.1,sx:64,sy:.2,sz:64,c:0x3f8f45});
  for(const [x,z] of[[-55,195],[-165,195],[-55,305],[-165,305]])if(free(x,z,2)){block(x,z,1,26,1,0x8a9099);boxes.push({x,z,y:27,sx:5,sy:2,sz:2,c:0xfff4c0})}
  for(let i=0;i<1600;i++){const x=rnd()*1220-690,z=rnd()*1220-610;if(district(x,z)==='ELMRIDGE'&&(x<-260||rnd()<.25)&&!zone(x,z)&&free(x,z,3)&&!placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<9))tree(x,z)}
+ /* Ironquay works street (z=-870): close warehouses, containers, pipe bridges, chimneys */
+ const fits=(x,z,r)=>roadDist(x,z)>HW+r+1;
+ for(let x=566;x<1150;x+=30)for(const s of[-1,1]){const z=-870+s*19;
+  if(fits(x-7,z,7)&&fits(x+7,z,7)){const h=9+rnd()*9;builds.push({x,z,y:h/2,sx:27,sy:h,sz:13,c:pick([0x8a6a55,0x7d756a,0x9a8460])});solid(x-7,z,7,true);solid(x+7,z,7,true)}
+  const cz=-870+s*34;if(fits(x,cz,7))for(let k=0;k<2+(x/30&1);k++)boxes.push({x,z:cz,y:1.4+k*2.8,sx:12,sy:2.7,sz:5,c:pick([0x9c3b2a,0x2a5a7a,0x8a6d1f])});
+  const sz=-870+s*48;if(x%90<30&&fits(x,sz,3)){for(let k=0;k<6;k++)boxes.push({x,z:sz,y:3.5+k*7,sx:4,sy:7,sz:4,c:k>3&&k%2?0xd8d0c0:0x7a3528});solid(x,sz,2.5,true)}}
+ for(const x of[650,850,1050]){for(const s of[-1,1]){boxes.push({x,z:-870+s*12,y:4.5,sx:1,sy:9,sz:1,c:0x4a443c});solid(x,-870+s*12,.5)}
+  boxes.push({x,z:-870,y:9.6,sx:4,sy:1.6,sz:28,c:0x6b5a45},{x,z:-870,y:11,sx:1,sy:1,sz:28,c:0x8f8a7a})}
  /* Harbour Central towers, Ironquay containers and warehouses, Saltmarsh shops and waterfront homes */
- for(let x=-660;x<=1370;x+=36)for(let z=-1300;z<=420;z+=36){const d=district(x,z);if(d==='ELMRIDGE')continue;
+ for(let x=-660;x<=1370;x+=36)for(let z=-1300;z<=420;z+=36){const d=district(x,z);if(d==='ELMRIDGE'||(x>530&&x<1170&&Math.abs(z+870)<62))continue;
   if(d==='HARBOUR CENTRAL'){const w=17+rnd()*9;if(x>-540&&rnd()<.8&&free(x,z,w*.75)){const h=22+rnd()*rnd()*85;builds.push({x,z,y:h/2,sx:w,sy:h,sz:w,c:pick([0x8b95a8,0x5d6b85,0xc4b9a8,0x7f93a6,0x9aa9b8])});solid(x,z,w/2,true);boxes.push({x,z,y:h+1.5,sx:w*.5,sy:3,sz:w*.4,c:0x3a3f4a})}}
   else if(d==='IRONQUAY'){if(rnd()<.5&&free(x,z,13)){if(rnd()<.2)block(x,z,22,9+rnd()*5,22,0x8d8a84);else{const n=1+(rnd()*3|0),c=pick([0xb03a2e,0x1f618d,0x1e8449,0xd68910,0x707b7c]);for(let k=0;k<n;k++)boxes.push({x,z,y:1.4+k*2.8,sx:12,sy:2.7,sz:5,c});solid(x-3,z,2.6,true);solid(x+3,z,2.6,true)}}}
   else if(rnd()<.45&&free(x,z,8)){if(x<1000&&rnd()<.55){const w=14+rnd()*8;block(x,z,w,6+rnd()*9,w,pick([0xe8d8b8,0xc9dbe8,0xd9b8a0,0xeeeeee]),{roof:pick([0x8c3b2e,0x4a5468])})}else tree(x,z)}}
