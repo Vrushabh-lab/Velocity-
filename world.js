@@ -276,6 +276,15 @@ function city(builds,roofs,boxes,trunks,leaves,rocks,free,pick){
      roofs.push({x,z,y:h,sx:w*.5,sy:2+rnd()*4,sz:w*.45,c:pick([0x4a5060,0x3a3f4a])})}}}}
 
 /* Elmridge: homes along the narrow streets, college, hospital, ballpark, forest in the west */
+/* zebra crossings on every arm of a 3+ way junction, signals on the wider streets */
+function junctions(boxes){const arms={};
+ for(const r of roads)for(const [n,pts] of[[r.a,r.pts],[r.b,r.pts.slice().reverse()]])(arms[n]=arms[n]||[]).push({w:r.w,pts});
+ for(const list of Object.values(arms)){if(list.length<3)continue;const back=Math.max(...list.map(a=>a.w))/2+4;
+  for(const {w,pts} of list){if(w>=22)continue;const o=pts[0],p=pts.find(q=>Math.hypot(q.x-o.x,q.z-o.z)>=back);if(!p)continue;
+   const l=Math.hypot(p.tx,p.tz),tx=p.tx/l,tz=p.tz/l,r=Math.atan2(tx,tz),put=(off,y,sx,sy,sz,c)=>boxes.push({x:p.x-tz*off,z:p.z+tx*off,y,sx,sy,sz,r,c});
+   for(let off=-w/2+1.5;off<=w/2-1.5;off+=2)put(off,.13,.9,.02,3,0xe8e8e0);
+   if(w<15)continue;const off=w/2+1.5,x=p.x-tz*off,z=p.z+tx*off;if(roadDist(x,z)<HW+.8)continue;
+   put(off,2.5,.3,5,.3,0x3a3f4a);put(off,5.6,.6,1.4,.6,0x22252b);put(off,6,.65,.3,.65,0xff3b30);solid(x,z,.3)}}}
 function town(builds,boxes,trunks,leaves,free,pick){
  const block=(x,z,w,h,d,c,o)=>{boxes.push(Object.assign({x,z,y:h/2,sx:w,sy:h,sz:d,c},o));solid(x,z,Math.max(w,d)/2,true)};
  const tree=(x,z)=>{const h=2+rnd()*2,k=.8+rnd()*.6;trunks.push({x,z,y:h/2,sx:1,sy:h,sz:1});leaves.push({x,z,y:h*.7,sx:2.2*k,sy:6*k,sz:2.2*k,r:rnd()*6,c:pick([0x2e7d46,0x3c8f4a,0x256b3f,0x4f9440])});solid(x,z,.7)};
@@ -283,6 +292,9 @@ function town(builds,boxes,trunks,leaves,free,pick){
  for(const r of roads)if(r.w<=16&&district(r.pts[r.pts.length>>1].x,r.pts[r.pts.length>>1].z)==='ELMRIDGE')for(let i=3;i<r.pts.length-3;i+=5)for(const s of[-1,1]){const p=r.pts[i],o=s*(r.w/2+10),x=p.x-p.tz*o,z=p.z+p.tx*o;
   if(zone(x,z)||!free(x,z,6.5)||placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<14))continue;placed.push([x,z]);
   block(x,z,9,3.5+rnd()*3,8,pick([0xe8d8b8,0xc9dbe8,0xd9b8a0,0xcfd8c0,0xeeeeee]),{roof:pick([0x8c3b2e,0x4a5468,0x6b4a2b])})}
+ junctions(boxes);
+ /* forest road tree lines */
+ for(const r of roads)if(r.a[0]==='f'||r.b[0]==='f')for(let i=2;i<r.pts.length-2;i+=2)for(const s of[-1,1]){const p=r.pts[i],o=s*(r.w/2+7+rnd()*9),x=p.x-p.tz*o,z=p.z+p.tx*o;if(free(x,z,-3))tree(x,z)}
  /* college: halls inside the ring road */
  for(const [x,z,w,d] of[[220,-225,50,16],[220,-135,50,16],[180,-180,16,40],[262,-180,16,40]])if(free(x,z,w>d?w/2:d/2))builds.push({x,z,y:7,sx:w,sy:14,sz:d,c:0xb5654a}),solid(x-w/4,z,Math.min(w,d)/2,true),solid(x+w/4,z,Math.min(w,d)/2,true);
  /* hospital with a red cross */
