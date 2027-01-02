@@ -301,6 +301,25 @@ if(TOWN){const {pts,c,skirt}=HILL;
  strip([[-c-skirt,0,.02],[-c,1,.02],[c,1,.02],[c+skirt,0,.02]],mat(0x69703a,{map:grainTex,side:THREE.DoubleSide}));
  strip([[-6.5,1,.18],[6.5,1,.18]],mat(0x6a6d74,{map:roadTex,side:THREE.DoubleSide}));
  strip([[-.15,1,.22],[.15,1,.22]],mat(0xffd23a,{side:THREE.DoubleSide}))}
+/* harbour bridge: the eastern highway (r4 to r5) crosses a walled water channel */
+if(TOWN){const r=roads.find(r=>r.a==='r4'&&r.b==='r5'),Z0=-940,Z1=-700,X0=1190,X1=1358,e=r.w/2+1.2,
+  pts=r.pts.filter(p=>p.z>=Z0&&p.z<=Z1),stone=[],red=[];
+ const water=(side)=>{const v=[],idx=[];pts.forEach((p,i)=>{v.push(side<0?X0:p.x+e,.02,p.z,side<0?p.x-e:X1,.02,p.z);if(i<pts.length-1)idx.push(i*2,i*2+2,i*2+1,i*2+1,i*2+2,i*2+3)});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:0x31525a,specular:0x998866,shininess:40,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})))};
+ water(-1);water(1);
+ const beam=(list,a,b,t)=>{const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz)||1,g=box(t,l,t);
+  g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l))));g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);list.push([g])};
+ const V=(x,y,z)=>({x,y,z}),near=z=>pts.reduce((m,p)=>Math.abs(p.z-z)<Math.abs(m.z-z)?p:m);
+ for(const s of[-1,1]){pts.forEach((p,i)=>{const q=pts[i+1];if(!q)return;const x=p.x+s*e,X=q.x+s*e;
+    beam(stone,V(x,1.1,p.z),V(X,1.1,q.z),.35);beam(stone,V(x,0,p.z),V(x,1.1,p.z),.5);for(const f of[0,.5])solid(x+(X-x)*f,p.z+(q.z-p.z)*f,1)});
+  for(const tz of[-870,-770]){const p=near(tz),x=p.x+s*(e+.6);beam(red,V(x,0,p.z),V(x,26,p.z),1.6);
+   for(const d of[-1,1])for(let k=1;k<=4;k++){const q=near(tz+d*k*12);beam(red,V(x,25-k,p.z),V(q.x+s*e,1.1,q.z),.22)}}}
+ for(const tz of[-870,-770]){const p=near(tz);for(const y of[13,25])beam(red,V(p.x-e-.6,y,p.z),V(p.x+e+.6,y,p.z),1.2)}
+ /* quay walls close the shore on the three land sides */
+ const quay=(ax,az,bx,bz)=>{beam(stone,V(ax,.5,az),V(bx,.5,bz),1.2);const n=Math.ceil(Math.hypot(bx-ax,bz-az)/2.5);for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;if(roadDist(x,z)>HW+1.5)solid(x,z,1)}};
+ quay(X0,Z0,X0,Z1);for(const z of[Z0,Z1]){const p=near(z);quay(X0,z,p.x-e,z);quay(p.x+e,z,X1,z)}
+ scene.add(new THREE.Mesh(merge(stone),mat(0x8d877a,{map:grainTex})),new THREE.Mesh(merge(red),mat(0xa8452c)))}
 function groundH(x,z,y){if(TOWN){const h=hillH(x,z);if(h>0&&h-y<1)return h}if(TOWN&&Math.abs(z-FLY.z)<FLY.w){const h=flyH(x);if(h>0&&h-y<1)return h}for(const r of ramps){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>64)continue;const u=dx*Math.sin(r.h)+dz*Math.cos(r.h)+r.L/2,v=dx*Math.cos(r.h)-dz*Math.sin(r.h);if(u>=0&&u<=r.L&&Math.abs(v)<r.W/2){const h=r.H*u/r.L;if(h-y<1)return h}}return 0}
 
 /* Velocity City: downtown in the south and centre, docks in the east, open highway north, wooded hills west */
@@ -362,7 +381,7 @@ function town(builds,boxes,trunks,leaves,free,pick){
   for(const x of[650,850,1050]){for(const s of[-1,1]){boxes.push({x,z:row+s*12,y:4.5,sx:1,sy:9,sz:1,c:0x4a443c});solid(x,row+s*12,.5)}
    boxes.push({x,z:row,y:9.6,sx:4,sy:1.6,sz:28,c:0x6b5a45},{x,z:row,y:11,sx:1,sy:1,sz:28,c:0x8f8a7a})}}
  /* Harbour Central towers, Ironquay containers and warehouses, Saltmarsh shops and waterfront homes */
- for(let x=-660;x<=1370;x+=36)for(let z=-1300;z<=420;z+=36){const d=district(x,z);if(d==='ELMRIDGE'||(x>530&&x<1170&&[-660,-870,-1080].some(r=>Math.abs(z-r)<62)))continue;
+ for(let x=-660;x<=1370;x+=36)for(let z=-1300;z<=420;z+=36){const d=district(x,z);if(d==='ELMRIDGE'||(x>1170&&z>-960&&z<-680)||(x>530&&x<1170&&[-660,-870,-1080].some(r=>Math.abs(z-r)<62)))continue;
   if(d==='HARBOUR CENTRAL'){const w=17+rnd()*9;if(x>-540&&rnd()<.8&&free(x,z,w*.75)){const h=22+rnd()*rnd()*85;builds.push({x,z,y:h/2,sx:w,sy:h,sz:w,c:pick([0x8b95a8,0x5d6b85,0xc4b9a8,0x7f93a6,0x9aa9b8])});solid(x,z,w/2,true);boxes.push({x,z,y:h+1.5,sx:w*.5,sy:3,sz:w*.4,c:0x3a3f4a})}}
   else if(d==='IRONQUAY'){if(rnd()<.5&&free(x,z,13)){if(rnd()<.2)block(x,z,22,9+rnd()*5,22,0x8d8a84);else{const n=1+(rnd()*3|0),c=pick([0xb03a2e,0x1f618d,0x1e8449,0xd68910,0x707b7c]);for(let k=0;k<n;k++)boxes.push({x,z,y:1.4+k*2.8,sx:12,sy:2.7,sz:5,c});solid(x-3,z,2.6,true);solid(x+3,z,2.6,true)}}}
   else if(rnd()<.45&&free(x,z,8)){if(x<1000&&rnd()<.55){const w=14+rnd()*8;block(x,z,w,6+rnd()*9,w,pick([0xe8d8b8,0xc9dbe8,0xd9b8a0,0xeeeeee]),{roof:pick([0x8c3b2e,0x4a5468])})}else tree(x,z)}}
