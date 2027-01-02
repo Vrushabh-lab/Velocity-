@@ -52,8 +52,8 @@ function quarter(c){const P=P1,dx=c.x-P.x,dz=c.z-P.z;return{fwd:dx*Math.sin(P.h)
 function pit(dt){const P=P1,sp=Math.hypot(P.vx,P.vz),ready=c=>{const q=quarter(c);return!c.out&&!c.parked&&!c.stun&&q.fwd<.5&&q.fwd>-5.5&&Math.abs(q.lat)>1&&Math.abs(q.lat)<4.8};
  PU.pitWait=Math.max(0,(PU.pitWait||0)-dt);
  if(PU.pit){if((PU.pit.t-=dt)>0)return;const c=PU.pit.c;PU.pit=null;PU.pitWait=9;
-  if(cops.includes(c)&&ready(c)&&P.y<.3){P.yr=clamp(P.yr+Math.sign(quarter(c).lat)*2.4,-3,3);P.vx*=.85;P.vz*=.85;impact(14,c.x,c.z);flash('PIT HIT!',1.2)}else flash('PIT DODGED',1.2);return}
- if(PU.heat<2||PU.pitWait||sp<22||P.y>.3)return;const c=cops.find(ready);if(c){PU.pit={c,t:.9};flash('PIT INCOMING!',.9);beep(990)}}
+  if(cops.includes(c)&&ready(c)&&above(P)<.3){P.yr=clamp(P.yr+Math.sign(quarter(c).lat)*2.4,-3,3);P.vx*=.85;P.vz*=.85;impact(14,c.x,c.z);flash('PIT HIT!',1.2)}else flash('PIT DODGED',1.2);return}
+ if(PU.heat<2||PU.pitWait||sp<22||above(P)>.3)return;const c=cops.find(ready);if(c){PU.pit={c,t:.9};flash('PIT INCOMING!',.9);beep(990)}}
 
 function policeRules(dt){if(!PU)return;const P=P1,sp=Math.hypot(P.vx,P.vz),ps=nearestAny(P.x,P.z)*STEP,near=o=>Math.hypot(o.x-P.x,o.z-P.z);
  if(!PU.on){if(cops.some(c=>near(c)<45)&&sp>31)chase();return}
@@ -63,7 +63,7 @@ function policeRules(dt){if(!PU)return;const P=P1,sp=Math.hypot(P.vx,P.vz),ps=ne
   /* one side of the road is always left open */
   const side=Math.random()<.5?-1:1;for(const k of[.8,3.6]){const c=newCop(ps+dirP*210,side*k*1.7);c.parked=true;c.h+=Math.PI/2;syncBody(c)}radio('Roadblock ahead of the suspect.')}
  if(PU.heat>=4&&(PU.spike-=dt)<=0){PU.spike=22;if(PU.strip)drop(PU.strip);const side=Math.random()<.5?-1:1,o=group(ps+dirP*170,side*HW/2);prop(HW-1,.12,1,0xb9c0c8,0,.08,0,o.g);PU.strip=o}
- if(PU.strip&&near(PU.strip)<HW/2&&P.y<.3&&!P.spiked){const st=P.st;P.spiked={t:7,mu:st.mu,top:st.top};st.mu*=.62;st.top*=.65;flash('TYRES SPIKED',1.5);drop(PU.strip);PU.strip=null}
+ if(PU.strip&&near(PU.strip)<HW/2&&above(P)<.3&&!P.spiked){const st=P.st;P.spiked={t:7,mu:st.mu,top:st.top};st.mu*=.62;st.top*=.65;flash('TYRES SPIKED',1.5);drop(PU.strip);PU.strip=null}
  if(P.spiked&&(P.spiked.t-=dt)<=0){P.st.mu=P.spiked.mu;P.st.top=P.spiked.top;P.spiked=null}
  if(PU.heat>=5&&!PU.heli){const g=new THREE.Group();prop(2,1.6,5,0x1c2430,0,0,0,g);PU.rotor=prop(10,.1,.5,0x333333,0,1.2,0,g);prop(.4,.4,4,0x1c2430,0,.2,-4,g);const beam=(geo,op,y)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial(additive({color:0xcfe4ff,opacity:op,side:THREE.DoubleSide})));m.position.y=y;g.add(m);return m};
   PU.cone=beam(new THREE.ConeGeometry(6,22,20,1,true),.07,-11);PU.spot=beam(new THREE.CircleGeometry(6,24).rotateX(-Math.PI/2),.16,-21.8);g.position.set(P.x,22,P.z-30);scene.add(g);PU.heli={g}}

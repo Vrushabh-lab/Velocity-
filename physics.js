@@ -43,7 +43,7 @@ function impact(v,x,z){if(v<4)return;const P=P1;playerDamage(v,x,z);thud(v);P.sh
  crashFlash(x,P.y+.6,z,v);for(let i=0;i<Math.min(4,v/6);i++)puff(x,P.y+.5,z,0x8a8a90,.9,.5,.6);
  buzz(Math.min(60,v*3))}
 /* the player is two circles (nose and tail), so off-centre hits turn the car */
-function hit(o,hard,other){const P=P1;if(P.y>2)return false;let touched=false;
+function hit(o,hard,other){const P=P1;if(above(P)>2)return false;let touched=false;
  for(const end of[1.25,-1.25]){const px=P.x+Math.sin(P.h)*end,pz=P.z+Math.cos(P.h)*end;let nx,nz,pen;
   if(o.box){const qx=clamp(px,o.x-o.r,o.x+o.r),qz=clamp(pz,o.z-o.r,o.z+o.r);let dx=px-qx,dz=pz-qz,d=Math.hypot(dx,dz);
    if(d>0){if(d>=1.05)continue;nx=dx/d;nz=dz/d;pen=1.05-d}
@@ -87,7 +87,7 @@ function physics(dt){
  const rate=(analog?9:target&&target*P.steer>=0?3.5:8)*S.sens/100;
  P.steer+=clamp(target-P.steer,-rate*dt,rate*dt);
  P.throttle+=clamp((gas?1:0)-P.throttle,-10*dt,5*dt);
- const air=P.y>.25, off=roadDist(P.x,P.z)>HW+.5, wet=S.rain?.72:1, av=Math.abs(v);
+ const air=above(P)>.25, off=roadDist(P.x,P.z)>HW+.5, wet=S.rain?.72:1, av=Math.abs(v);
  P.boost=!!(go&&input.nitro&&P.nitro>.02&&!air);
  if(P.boost)P.nitro=Math.max(0,P.nitro-dt*.28/st.nitro);else P.nitro=Math.min(1,P.nitro+dt*(.035+(P.drift&&av>15?.12:0)));
  /* gearbox */
@@ -133,7 +133,7 @@ function physics(dt){
  const gh=groundH(P.x,P.z,P.y);
  if(P.air<.1&&P.y-gh<1.2&&onSlope(P.x,P.z)){P.vy=clamp((gh-P.y)/dt,-14,14);P.y=gh;P.air=0}
  else if(P.y<=gh+.02&&P.vy<=(gh-P.y)/dt+.5){const nvy=Math.max(0,(gh-P.y)/dt);if(P.air>.45){const pts=Math.round(P.air*600);thud(12);P.hv-=2.2;P.shake=.5;buzz(35);flash('BIG AIR +'+pts);if(mode==='stunt')R.score+=pts;R.earn+=Math.round(pts/20)}P.y=gh;P.vy=Math.min(nvy,14);P.air=0}
- else{P.vy-=20*dt;P.y+=P.vy*dt;if(P.y<=gh){P.y=gh;P.hv+=clamp(P.vy*.12,-2,0);P.vy=0}if(P.y>.6)P.air+=dt}
+ else{P.vy-=20*dt;P.y+=P.vy*dt;if(P.y<=gh){P.y=gh;P.hv+=clamp(P.vy*.12,-2,0);P.vy=0}if(P.y-gh>.6)P.air+=dt}
  /* world collisions */
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=solids.get(cellKey(P.x+a*40,P.z+b*40));if(l)for(const o of l)if(Math.abs(o.x-P.x)<o.r+4&&Math.abs(o.z-P.z)<o.r+4)hit(o,true)}
  P.x=clamp(P.x,BOUNDS[0],BOUNDS[1]);P.z=clamp(P.z,BOUNDS[2],BOUNDS[3]);

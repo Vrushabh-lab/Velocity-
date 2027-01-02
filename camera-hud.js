@@ -8,7 +8,7 @@ function camUpdate(dt){const P=P1,sp=Math.abs(P.v||0),k=S.camDist/100;
  let want=P.h;if(sp>8&&(P.v||0)>0){const vh=Math.atan2(P.vx,P.vz);want=P.h+Math.atan2(Math.sin(vh-P.h),Math.cos(vh-P.h))*.6}
  ch+=Math.atan2(Math.sin(want-ch),Math.cos(want-ch))*Math.min(1,dt*5.5*S.camSpeed/100);
  const fx=Math.sin(ch),fz=Math.cos(ch),hx=Math.sin(P.h),hz=Math.cos(P.h);
- if(camMode<2){const d=(camMode?5.6:8.2)*k+sp*.008;wantPos.set(P.x-fx*d,P.y*.85+(camMode?2:3.1)*k,P.z-fz*d);wantAt.set(P.x+fx*6,P.y+(camMode?.5:.35),P.z+fz*6)}
+ if(camMode<2){const d=(camMode?5.6:8.2)*k+sp*.008;wantPos.set(P.x-fx*d,P.y-above(P)*.15+(camMode?2:3.1)*k,P.z-fz*d);wantAt.set(P.x+fx*6,P.y+(camMode?.5:.35),P.z+fz*6)}
  else if(camMode<4){const fwd=camMode===2?-.25:1.15,side=camMode===2?.32:0,y=camMode===2?1.42:1.38;
   wantPos.set(P.x+hx*fwd+hz*side,P.y+y,P.z+hz*fwd-hx*side);wantAt.set(P.x+hx*22+hz*side,P.y+1,P.z+hz*22-hx*side)}
  else{cineT+=dt;const shot=(cineT/5|0)%3,a=P.h+[2.45,-1.75,.45][shot]+Math.sin(cineT*.4)*.15,d=[9,8,12][shot]*k;
@@ -29,7 +29,7 @@ function camUpdate(dt){const P=P1,sp=Math.abs(P.v||0),k=S.camDist/100;
 function syncPlayer(dt){const P=P1,c=P.m,v=P.v||0,k=P.st.spring,damp=2*Math.sqrt(k)*.45;
  c.root.position.set(P.x,P.y,P.z);c.root.rotation.y=P.h;
  const step=Math.min(dt,.05),ax=dt?clamp((v-P.pv2)/dt,-50,50):0;P.pv2=v;
- const rollT=clamp(P.yr*v*.0011*P.st.mass,-.11,.11),pitchT=P.y>.3?-clamp(P.vy*.025,-.25,.25):clamp(-ax*.0017*P.st.mass,-.07,.07);
+ const rollT=clamp(P.yr*v*.0011*P.st.mass,-.11,.11),pitchT=above(P)>.3?-clamp(P.vy*.025,-.25,.25):onSlope(P.x,P.z)?-Math.atan2(groundH(P.x+Math.sin(P.h)*1.5,P.z+Math.cos(P.h)*1.5,P.y)-groundH(P.x-Math.sin(P.h)*1.5,P.z-Math.cos(P.h)*1.5,P.y),3):clamp(-ax*.0017*P.st.mass,-.07,.07);
  for(let i=0;i<3;i++){const h=step/3;
   P.rv+=((rollT-P.roll)*k-P.rv*damp)*h;P.roll+=P.rv*h;
   P.pvel=(P.pvel||0)+((pitchT-P.pitch)*k-(P.pvel||0)*damp)*h;P.pitch+=P.pvel*h;
@@ -41,8 +41,8 @@ function syncPlayer(dt){const P=P1,c=P.m,v=P.v||0,k=P.st.spring,damp=2*Math.sqrt
  popGlow.visible=P.pop>0;popGlow.position.set(P.x-Math.sin(P.h)*2.6,P.y+.5,P.z-Math.cos(P.h)*2.6);
  c.flames.forEach(f=>{f.visible=P.boost||P.pop>0;f.scale.set(1,1,.75+Math.random()*.55)});
  c.setBrake(state==='drive'&&R.count<=0&&(!!input.brake&&v>.5||!!input.hand&&Math.abs(v)>2));
- c.blob.position.y=.12-P.y;c.blob.visible=!renderer.shadowMap.enabled;
- const ground=P.y<.1,sliding=(P.drift&&P.slip>5)||P.slip>9,off=roadDist(P.x,P.z)>HW+.5;
+ c.blob.position.y=.12-above(P);c.blob.visible=!renderer.shadowMap.enabled;
+ const ground=above(P)<.1,sliding=(P.drift&&P.slip>5)||P.slip>9,off=roadDist(P.x,P.z)>HW+.5;
  const rear=s=>[P.x-Math.sin(P.h)*1.45-Math.cos(P.h)*s,P.z-Math.cos(P.h)*1.45+Math.sin(P.h)*s];
  [-.9,.9].forEach((s,w)=>{const [x,z]=rear(s);
   if(ground&&!off&&(sliding||(input.brake&&v>20)))skid(w,x,z,P.h);else skidLast[w]=null;
