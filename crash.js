@@ -60,10 +60,40 @@ function driveRival(a,dt){wake(a);const r=steerRival(a,dt),gap=a.s-(R.s0+P1.prog
  if(a.stuck>2.5){const p=at(a.s,a.off);Object.assign(a,{x:p.x,z:p.z,h:p.h,yr:0,stun:0,stuck:0,vx:Math.sin(p.h)*10,vz:Math.cos(p.h)*10})}
  a.m.wheels.forEach(w=>w.rotation.x+=v*dt/.42);npcSolids(a);syncBody(a);npcRamp(a,dt)}
 
+/* Open City side-street traffic: follows the road graph near the player, keeps right */
+const cityLeg=(r,from)=>({r,to:from===r.a?r.b:r.a,pts:from===r.a?r.pts:r.pts.slice().reverse()});
+function cityTarget(a){const p=a.leg.pts[a.k],q=a.leg.pts[a.k+1],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,f=a.u/l,o=a.leg.r.w>=22?6:a.leg.r.w*.22;
+ return{x:p.x+dx*f-dz/l*o,z:p.z+dz*f+dx/l*o,h:Math.atan2(dx,dz),l}}
+function placeCity(a,dt){const t=cityTarget(a),k=dt?Math.min(1,6*dt):1;a.x=dt?a.x+(t.x-a.x)*k:t.x;a.z=dt?a.z+(t.z-a.z)*k:t.z;
+ const m=a.m.root;m.rotation.y=dt?m.rotation.y+Math.atan2(Math.sin(t.h-m.rotation.y),Math.cos(t.h-m.rotation.y))*k:t.h;
+ m.position.set(a.x,m.position.y,a.z);a.m.wheels.forEach(w=>w.rotation.x+=a.v*dt/.42)}
+/* put a car on a random road 70 to 260 m from (x,z) */
+function citySpawn(a,x,z){for(let n=0;n<60;n++){const r=roads[Math.random()*roads.length|0],k=Math.random()*(r.pts.length-1)|0,p=r.pts[k],d=Math.hypot(p.x-x,p.z-z);
+  if(d<70||d>260&&n<59)continue;const back=Math.random()<.5;a.leg=cityLeg(r,back?r.b:r.a);a.k=back?r.pts.length-2-k:k;break}
+ a.u=0;a.v=a.cruise;a.loose=0;a.vx=undefined;a.y=groundH(cityTarget(a).x,cityTarget(a).z,99);a.vy=0;placeCity(a,0);a.m.root.position.y=a.y}
+function cityTraffic(n){for(let i=0;i<n;i++){const a={m:buildCar(CARS[i%3],[0xd0d4da,0x3b6ea8,0x8d2f2f,0x444a52,0x2f7d5a][i%5]),city:true,dir:1,s:0,off:99,x:0,z:0,v:0,cruise:10+Math.random()*5};
+  citySpawn(a,P1.x,P1.z);traffic.push(a)}}
+/* next road at a junction: never a U-turn, and straight on through the flyover crossing */
+function cityTurn(a){const end=a.leg.pts[a.leg.pts.length-1],before=a.leg.pts[a.leg.pts.length-2],h=Math.atan2(end.x-before.x,end.z-before.z),node=a.leg.to;
+ let next=roads.filter(r=>r!==a.leg.r&&(r.a===node||r.b===node)).map(r=>cityLeg(r,node));
+ const straight=l=>Math.cos(Math.atan2(l.pts[1].x-l.pts[0].x,l.pts[1].z-l.pts[0].z)-h);
+ if(Math.hypot(end.x-FLY.x,end.z-FLY.z)<5)next=next.filter(l=>straight(l)>.9);
+ else{const ahead=next.filter(l=>straight(l)>-.3);if(ahead.length)next=ahead}
+ a.leg=next.length?next[Math.random()*next.length|0]:cityLeg(a.leg.r,node);a.k=0}
+function driveCity(a,dt){const h=a.m.root.rotation.y,blocks=(o,reach)=>{const dx=o.x-a.x,dz=o.z-a.z,f=dx*Math.sin(h)+dz*Math.cos(h);return f>0&&f<reach&&Math.abs(dx*Math.cos(h)-dz*Math.sin(h))<2.8&&Math.abs((o.y||0)-(a.y||0))<2};
+ if(Math.hypot(a.x-P1.x,a.z-P1.z)>360){citySpawn(a,P1.x,P1.z);return}
+ const stop=blocks(P1,24)||traffic.some(o=>o!==a&&o.city&&Math.cos(o.m.root.rotation.y-h)>.5&&blocks(o,9));
+ a.m.setBrake(stop);a.v+=clamp((stop?0:a.cruise*(a.leg.r.w>=22?1.6:1))-a.v,-22*dt,6*dt);a.u+=a.v*dt;
+ for(let l=cityTarget(a).l;a.u>l;l=cityTarget(a).l){a.u-=l;if(++a.k>a.leg.pts.length-2)cityTurn(a)}
+ placeCity(a,dt);npcRamp(a,dt)}
+/* after a crash, rejoin the closest road */
+function cityRejoin(a){let best=1e9;for(const r of roads)for(let k=0;k<r.pts.length-1;k++){const d=Math.hypot(r.pts[k].x-a.x,r.pts[k].z-a.z);if(d<best){best=d;a.leg=cityLeg(r,r.a);a.k=k}}a.u=0;a.v=0;a.vx=undefined}
+
 /* traffic stays on its lane until it is hit hard, then slides freely for a moment */
 function driveTraffic(a,dt){
  if(a.loose>0){a.loose-=dt;const k=Math.exp(-1.4*dt);a.vx*=k;a.vz*=k;a.yr*=k;a.x+=a.vx*dt;a.z+=a.vz*dt;a.h+=a.yr*dt;npcSolids(a);syncBody(a);npcRamp(a,dt);
-  if(a.loose<=0){const t=track(a);a.off=clamp(t.off,-HW+1,HW-1);a.v=0;a.vx=undefined}return}
+  if(a.loose<=0&&a.city)cityRejoin(a);else if(a.loose<=0){const t=track(a);a.off=clamp(t.off,-HW+1,HW-1);a.v=0;a.vx=undefined}return}
+ if(a.city){driveCity(a,dt);return}
  const h=a.m.root.rotation.y,dx=P1.x-a.x,dz=P1.z-a.z,ahead=dx*Math.sin(h)+dz*Math.cos(h),sd=Math.abs(dx*Math.cos(h)-dz*Math.sin(h)),stop=ahead>0&&ahead<28&&sd<2.8;
  a.off+=clamp(a.dir*4.5-a.off,-1.5*dt,1.5*dt);a.m.setBrake(stop);a.v+=clamp((stop?0:a.cruise)-a.v,-22*dt,6*dt);a.s+=a.v*a.dir*dt;moveRail(a,dt);npcRamp(a,dt)}
 

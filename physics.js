@@ -18,7 +18,7 @@ function start(m,ci){
  if(m==='speed'){R.cps=[.16,.4,.68].map(f=>L*f);R.cps.forEach((s,i)=>placeGate(traps[i],s))}else traps.forEach(g=>g.visible=false);
  if(m==='circuit'||m==='street'){const lv=careerIdx>=0?careerIdx*.012:0;
   [[0xff7a00,1,8,-3,.82],[0x2ecc71,3,15,3,.86],[0xff2d95,2,22,-3,.9]].forEach(([col,ci2,ahead,off,sk])=>{const car=CARS[ci2%5];rivals.push({m:buildCar(car,col),s:s0+ahead,off,lane:off,kick:0,v:0,split:[],def:0,block:0,top:clamp(Math.min(P1.st.top,car.top+10)*(sk+lv)*DIFF[S.diff].pace,45,100),acc:36/P1.st.t100*(sk+lv+.1),x:0,z:0,fin:0})})}
- if(m==='free'||m==='street'||m==='police'){const n=PRE[S.preset].traffic;for(let i=0;i<n;i++){const dir=i%2?1:-1;traffic.push({m:buildCar(CARS[i%3],[0xd0d4da,0x3b6ea8,0x8d2f2f,0x444a52,0x2f7d5a][i%5]),s:s0+80+i*(L-140)/n,dir,off:dir*4.5,v:14+rnd()*8,cruise:14+rnd()*8,x:0,z:0})}}
+ if(m==='free'||m==='street'||m==='police'){const n=PRE[S.preset].traffic;for(let i=0;i<n;i++){const dir=i%2?1:-1;traffic.push({m:buildCar(CARS[i%3],[0xd0d4da,0x3b6ea8,0x8d2f2f,0x444a52,0x2f7d5a][i%5]),s:s0+80+i*(L-140)/n,dir,off:dir*4.5,v:14+rnd()*8,cruise:14+rnd()*8,x:0,z:0})}if(TOWN&&m!=='street')cityTraffic(n)}
  if(m==='police'){for(let i=0;i<2;i++){const q=at(s0-25-i*14,i?4:-4);cops.push({m:buildCar(CARS[1],0x16181d,true),x:q.x,z:q.z,h:q.h,v:0,s:s0-25-i*14})}}
  finishG.visible=gridG.visible=false;lampState='';
  if(['circuit','street','trial'].includes(m)){placeGate(finishG,R.cps[R.cps.length-1]);setupGrid(s0,[[0,3],...rivals.map(a=>[a.s-s0,a.off])])}
@@ -35,7 +35,7 @@ function flash(t,d){R.msg=t;R.msgT=d||1.2}
 function action(a){if(state!=='drive')return;if(a==='pause')pause();if(a==='cam')nextCam();
  if(a==='reset'){const i=nearestAny(P1.x,P1.z);let p=path[i];if(TOWN){let best=Math.hypot(p.x-P1.x,p.z-P1.z);for(const r of roads)for(const q of r.pts){const d=Math.hypot(q.x-P1.x,q.z-P1.z);if(d<best){best=d;p={x:q.x,z:q.z,tx:q.tx,tz:q.tz,h:Math.atan2(q.tx,q.tz)}}}}Object.assign(P1,{x:p.x-p.tz*3,z:p.z+p.tx*3,h:p.h,vx:0,vz:0,y:0,vy:0,idx:i,air:0,yr:0,drift:0,wo:null,hv:0,heave:0});R.combo=0;skidLast[0]=skidLast[1]=null;snapCam()}}
 
-function moveRail(a,dt){const p=at(a.s,a.off);a.x=p.x;a.z=p.z;const h=p.h+(a.dir<0?Math.PI:0);a.m.root.position.set(p.x,0,p.z);a.m.root.rotation.y=h;a.m.wheels.forEach(w=>w.rotation.x+=a.v*dt/.42)}
+function moveRail(a,dt){if(a.city){placeCity(a,dt);return}const p=at(a.s,a.off);a.x=p.x;a.z=p.z;const h=p.h+(a.dir<0?Math.PI:0);a.m.root.position.set(p.x,0,p.z);a.m.root.rotation.y=h;a.m.wheels.forEach(w=>w.rotation.x+=a.v*dt/.42)}
 function syncCop(c){c.m.root.position.set(c.x,0,c.z);c.m.root.rotation.y=c.h}
 
 function impact(v,x,z){if(v<4)return;const P=P1;playerDamage(v,x,z);thud(v);P.shake=Math.min(1,v/30);P.hv-=v*.012;R.combo=0;
