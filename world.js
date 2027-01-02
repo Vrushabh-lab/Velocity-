@@ -278,6 +278,14 @@ if(TOWN){const {x,z,w,flat,L}=FLY,end=flat+L,v=[],uv=[],idx=[];
  for(let d=-end+2;d<end;d+=4)for(const s of[-1,1]){const h=flyH(x+d);add(4.1,.9,.4,x+d,h+.45,z+s*w);if(h>1)add(4.1,.7,.6,x+d,h-.25,z+s*w)}
  for(const s of[-1,1]){add(.8,4.6,w*2,x+s*13,2.3,z);for(let d=13;d<end;d+=1.6)solid(x+s*d,z+w*s+.9*s,.6),solid(x+s*d,z-w*s-.9*s,.6)}
  scene.add(new THREE.Mesh(merge(parts),mat(0x8b8578,{map:grainTex})))}
+/* highway tunnel along the southern ring (r2 to r3), x -300..180 */
+if(TOWN){const r=roads.find(r=>r.a==='r2'&&r.b==='r3'),pts=r.pts.filter(p=>p.x>-300&&p.x<180),off=r.w/2+1.2,conc=[],lamp=[],trim=[];
+ pts.forEach((p,i)=>{const h=Math.atan2(p.tx,p.tz),put=(list,sx,sy,sz,o,y)=>list.push([box(sx,sy,sz,o,y,0).rotateY(h).translate(p.x,0,p.z)]);
+  for(const s of[-1,1]){put(conc,.8,7.5,5.3,s*(off-.4),3.75);put(lamp,.1,.25,5.3,s*(off-.85),1.4);
+   for(const f of[0,.5]){const q=pts[i+1]||p;solid(p.x+(q.x-p.x)*f-p.tz*s*off,p.z+(q.z-p.z)*f+p.tx*s*off,1)}}
+  put(conc,off*2+.8,.6,5.3,0,7.8);if(i%3===0)put(lamp,4,.12,1.2,0,7.4);
+  if(i===0||i===pts.length-1){put(trim,off*2+3,2,1.2,0,8.8);for(const s of[-1,1])put(trim,2,9.8,1.2,s*(off+.5),4.9)}});
+ for(const [list,m] of[[conc,mat(0x77726a,{map:grainTex})],[trim,mat(0x9a4a32)],[lamp,new THREE.MeshBasicMaterial({color:0xffd98a})]])scene.add(new THREE.Mesh(merge(list),m))}
 function groundH(x,z,y){if(TOWN&&Math.abs(z-FLY.z)<FLY.w){const h=flyH(x);if(h>0&&h-y<1)return h}for(const r of ramps){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>64)continue;const u=dx*Math.sin(r.h)+dz*Math.cos(r.h)+r.L/2,v=dx*Math.cos(r.h)-dz*Math.sin(r.h);if(u>=0&&u<=r.L&&Math.abs(v)<r.W/2){const h=r.H*u/r.L;if(h-y<1)return h}}return 0}
 
 /* Velocity City: downtown in the south and centre, docks in the east, open highway north, wooded hills west */

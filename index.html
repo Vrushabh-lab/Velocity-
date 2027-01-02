@@ -112,7 +112,7 @@ label{display:block;font-size:13px;opacity:.8;margin-top:10px}
 function bootFail(t){var l=document.getElementById('load');if(!l||l.classList.contains('hide')||document.getElementById('retry'))return;document.getElementById('loadt').textContent=t;if(!document.getElementById('retry')){var b=document.createElement('button');b.id='retry';b.className='b';b.textContent='Retry';b.onclick=function(){location.reload()};l.appendChild(b)}}
 addEventListener('error',function(e){bootFail('The game could not start: '+(e.message||'unknown error'))});
 </script>
-<script src="core.js?v=29"></script>
+<script src="core.js?v=30"></script>
 <script src="roadnet.js?v=28"></script>
 <script src="world.js?v=28"></script>
 <script src="cars.js?v=28"></script>
