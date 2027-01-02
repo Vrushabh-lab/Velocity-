@@ -152,7 +152,7 @@ const haloMat=new THREE.PointsMaterial(additive({map:glowTex,color:0xffc98a,size
  const free=(x,z,r)=>roadDist(x,z)>HW+r+4;
  const pick=a=>a[rnd()*a.length|0];
  const boxes=[];
- if(TOWN){town(builds,boxes,trunks,leaves,free,pick)}
+ if(TOWN){town(builds,boxes,trunks,leaves,free,pick);dressDistricts(builds,boxes,pick)}
  else if(!CITY){
  for(let x=-330;x<=380;x+=38)for(let z=-640;z<=-240;z+=38){const w=14+rnd()*12;if(rnd()<.85&&free(x,z,w*.8)){const h=14+rnd()*rnd()*65,c=pick([0x8b95a8,0x5d6b85,0xc4b9a8,0x7f93a6,0xa87f6c,0x9aa9b8]);builds.push({x,z,y:h/2,sx:w,sy:h,sz:w,c});solid(x,z,w/2,true);
    roofs.push({x:x+(rnd()-.5)*w*.3,z:z+(rnd()-.5)*w*.3,y:h,sx:w*.5,sy:2+rnd()*5,sz:w*.45,c:pick([0x4a5060,0x6a6f7a,0x3a3f4a])})}}
@@ -348,6 +348,25 @@ function junctions(boxes){const arms={};
    for(let off=-w/2+1.5;off<=w/2-1.5;off+=2)put(off,.13,.9,.02,3,0xe8e8e0);
    if(w<15)continue;const off=w/2+1.5,x=p.x-tz*off,z=p.z+tx*off;if(roadDist(x,z)<HW+.8)continue;
    put(off,2.5,.3,5,.3,0x3a3f4a);put(off,5.6,.6,1.4,.6,0x22252b);put(off,6,.65,.3,.65,0xff3b30);solid(x,z,.3)}}}
+/* street frontage for three districts: fills only gaps that are clear of roads and of everything already built */
+function dressDistricts(builds,boxes,pick){
+ const clear=(x,z,r)=>{if(roadDist(x,z)<=HW+r+1.5||hillH(x,z)>0||(x>1170&&z>-960&&z<-680))return false;for(const l of solids.values())for(const o of l)if(Math.hypot(o.x-x,o.z-z)<r+o.r+.5)return false;return true};
+ let n=0;for(const road of roads){if(road.w>=22)continue;let s=0,next=14;
+  for(let i=1;i<road.pts.length;i++){const p=road.pts[i],q=road.pts[i-1];s+=Math.hypot(p.x-q.x,p.z-q.z);if(s<next)continue;next=s+17;n++;
+   const d=district(p.x,p.z);if(d==='IRONQUAY')continue;const l=Math.hypot(p.tx,p.tz),tx=p.tx/l,tz=p.tz/l,r=Math.atan2(tx,tz);
+   for(const side of[-1,1]){const put=(out,along,y,sx,sy,sz,c)=>boxes.push({x:p.x-tz*side*out+tx*along,z:p.z+tx*side*out+tz*along,y,sx,sy,sz,r,c}),at=out=>[p.x-tz*side*out,p.z+tx*side*out];
+    /* street lamp on alternating sides */
+    const pole=road.w/2+2,[lx,lz]=at(pole);if(n%2===(side>0?0:1)&&clear(lx,lz,.4)){put(pole,0,3,.25,6,.25,0x3a3f4a);put(pole-.8,0,6,1.8,.2,.4,0x3a3f4a);put(pole-1.6,0,5.85,.6,.2,.5,0xffe2a0);solid(lx,lz,.3)}
+    const out=road.w/2+11,[x,z]=at(out);if(!clear(x,z,6.5))continue;const front=out-4.6;
+    if(d==='ELMRIDGE'){const wall=pick([0xd8c7a8,0xb9765a,0x9fb0b8,0xc9b27a]),roof=pick([0x7a3528,0x4a4a52,0x5e4632]);
+     put(out,0,2.2,8,4.4,10,wall);put(out,0,4.8,9,.9,11,roof);put(out,0,5.6,6,.8,11,roof);put(out,0,6.3,3,.7,11,roof);put(out+2,3,6.4,1,2.4,1,0x8a4b32);
+     put(out-4.1,-2,1.2,.2,2.4,1.6,0x5a3b28);put(out-4.1,2.4,2.4,.2,1.4,2.6,0x2b3e4c);
+     for(const a of[-4.5,4.5])put(road.w/2+3.5,a,.5,.25,1,6,0xe8e4da)}
+    else{const h=d==='HARBOUR CENTRAL'?9+Math.random()*8:5+Math.random()*3,wall=pick(d==='HARBOUR CENTRAL'?[0x8d8578,0x9c6a50,0x6f7d8a]:[0xd9c9a0,0x8fb0a8,0xc98a6a]),awn=pick([0xb23a2e,0x2f6a8a,0xc9962a,0x3f7a4a]);
+     put(out,0,h/2,9,h,13,wall);put(out,0,h+.25,9.6,.5,13.6,0x3b342e);
+     put(front,0,1.6,.3,2.8,11,0x22343f);put(front-.8,0,3.3,1.8,.25,12,awn);put(front-.1,0,4.4,.3,1.4,9,0xe8dcc0);put(front-.3,0,4.4,.15,.5,6,awn);
+     for(let y=6.5;y<h-1;y+=3.2)put(front,0,y,.25,1.5,10,0x2b3e4c)}
+    for(const a of[-3,3])solid(x+tx*a,z+tz*a,4.5,true)}}}}
 function town(builds,boxes,trunks,leaves,free,pick){
  const block=(x,z,w,h,d,c,o)=>{boxes.push(Object.assign({x,z,y:h/2,sx:w,sy:h,sz:d,c},o));solid(x,z,Math.max(w,d)/2,true)};
  const tree=(x,z)=>{const h=2+rnd()*2,k=.8+rnd()*.6;trunks.push({x,z,y:h/2,sx:1,sy:h,sz:1});leaves.push({x,z,y:h*.7,sx:2.2*k,sy:6*k,sz:2.2*k,r:rnd()*6,c:pick([0xb5561f,0xc98a24,0x8f3b1c,0x8a7a2a,0x5c6b2e])});solid(x,z,.7);const g=hillH(x,z);trunks[trunks.length-1].y+=g;leaves[leaves.length-1].y+=g};
