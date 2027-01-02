@@ -34,6 +34,9 @@ function nearestAny(x,z){const r=nearest(x,z);if(r.i>=0)return r.i;let bi=0,bd=1
 function segDist(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)}
 /* side roads: polylines, plus their segments as [a,b,halfWidth] */
 const roads=[],STREETS=[],sgrid=new Map();
+/* Ironquay flyover: eased ramps and a flat deck over the x=950 cross street */
+const FLY={x:950,z:-870,flat:16,L:60,H:5.5,w:9.5};
+const flyH=x=>{const t=clamp((FLY.flat+FLY.L-Math.abs(x-FLY.x))/FLY.L,0,1);return FLY.H*t*t*(3-2*t)};
 /* drivable area and district names; only Elmridge's map is enlarged */
 const BOUNDS=TOWN?[-700,1350,-1350,640]:[-700,640,-660,640];
 const district=(x,z)=>z<-600?(x<470?'HARBOUR CENTRAL':'IRONQUAY'):x>540?'SALTMARSH POINT':'ELMRIDGE';
@@ -263,7 +266,19 @@ const rampMat=mat(0xffffff,{map:rampTex,side:THREE.DoubleSide}),rampSide=mat(0x8
  const w=r.W/2,L=r.L/2,H=r.H,A=[-w,.1,-L],B=[w,.1,-L],C=[-w,H,L],D=[w,H,L],E=[-w,0,L],F=[w,0,L];
  const shape=(pts,uv,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.position.set(r.x,0,r.z);o.rotation.y=r.h;scene.add(o)};
  shape([A,C,B,B,C,D],[1,0,1,1,0,0,0,0,1,1,0,1],rampMat);shape([C,E,D,D,E,F,A,E,C,B,D,F],null,rampSide)});
-function groundH(x,z,y){for(const r of ramps){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>64)continue;const u=dx*Math.sin(r.h)+dz*Math.cos(r.h)+r.L/2,v=dx*Math.cos(r.h)-dz*Math.sin(r.h);if(u>=0&&u<=r.L&&Math.abs(v)<r.W/2){const h=r.H*u/r.L;if(h-y<1)return h}}return 0}
+/* player only: parapets on the deck, and a wall closing the space under each ramp */
+function flyRail(o){const dx=o.x-FLY.x,dz=o.z-FLY.z,h=flyH(o.x);if(!TOWN||h<=0||Math.abs(dz)>=FLY.w)return;
+ if(h-o.y<1){if(o.y>2)o.z=FLY.z+clamp(dz,1.2-FLY.w,FLY.w-1.2)}
+ else if(Math.abs(dx)>12){o.x=FLY.x+Math.sign(dx)*12;o.v*=.3}}
+if(TOWN){const {x,z,w,flat,L}=FLY,end=flat+L,v=[],uv=[],idx=[];
+ for(let d=-end,i=0;d<=end;d+=2,i++){const y=flyH(x+d)+.14;v.push(x+d,y,z-w,x+d,y,z+w);uv.push(0,d/19,1,d/19);if(d<end)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+ scene.add(new THREE.Mesh(g,mat(0x6a6d74,{map:roadTex,side:THREE.DoubleSide})));
+ const parts=[],add=(sx,sy,sz,px,py,pz)=>parts.push([box(sx,sy,sz,px,py,pz)]);
+ for(let d=-end+2;d<end;d+=4)for(const s of[-1,1]){const h=flyH(x+d);add(4.1,.9,.4,x+d,h+.45,z+s*w);if(h>1)add(4.1,.7,.6,x+d,h-.25,z+s*w)}
+ for(const s of[-1,1]){add(.8,4.6,w*2,x+s*13,2.3,z);for(let d=13;d<end;d+=1.6)solid(x+s*d,z+w*s+.9*s,.6),solid(x+s*d,z-w*s-.9*s,.6)}
+ scene.add(new THREE.Mesh(merge(parts),mat(0x8b8578,{map:grainTex})))}
+function groundH(x,z,y){if(TOWN&&Math.abs(z-FLY.z)<FLY.w){const h=flyH(x);if(h>0&&h-y<1)return h}for(const r of ramps){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>64)continue;const u=dx*Math.sin(r.h)+dz*Math.cos(r.h)+r.L/2,v=dx*Math.cos(r.h)-dz*Math.sin(r.h);if(u>=0&&u<=r.L&&Math.abs(v)<r.W/2){const h=r.H*u/r.L;if(h-y<1)return h}}return 0}
 
 /* Velocity City: downtown in the south and centre, docks in the east, open highway north, wooded hills west */
 function city(builds,roofs,boxes,trunks,leaves,rocks,free,pick){
@@ -282,7 +297,7 @@ function city(builds,roofs,boxes,trunks,leaves,rocks,free,pick){
 function junctions(boxes){const arms={};
  for(const r of roads)for(const [n,pts] of[[r.a,r.pts],[r.b,r.pts.slice().reverse()]])(arms[n]=arms[n]||[]).push({w:r.w,pts});
  for(const list of Object.values(arms)){if(list.length<3)continue;const back=Math.max(...list.map(a=>a.w))/2+4;
-  for(const {w,pts} of list){if(w>=22)continue;const o=pts[0],p=pts.find(q=>Math.hypot(q.x-o.x,q.z-o.z)>=back);if(!p)continue;
+  for(const {w,pts} of list){if(w>=22)continue;const o=pts[0],p=pts.find(q=>Math.hypot(q.x-o.x,q.z-o.z)>=back);if(!p||(Math.abs(p.z-FLY.z)<11&&Math.abs(p.x-FLY.x)<80))continue;
    const l=Math.hypot(p.tx,p.tz),tx=p.tx/l,tz=p.tz/l,r=Math.atan2(tx,tz),put=(off,y,sx,sy,sz,c)=>boxes.push({x:p.x-tz*off,z:p.z+tx*off,y,sx,sy,sz,r,c});
    for(let off=-w/2+1.5;off<=w/2-1.5;off+=2)put(off,.13,.9,.02,3,0xe8e8e0);
    if(w<15)continue;const off=w/2+1.5,x=p.x-tz*off,z=p.z+tx*off;if(roadDist(x,z)<HW+.8)continue;

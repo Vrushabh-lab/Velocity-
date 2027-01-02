@@ -129,6 +129,7 @@ function physics(dt){
  P.vx=fx*v+fz*side;P.vz=fz*v-fx*side;P.h+=P.yr*dt;
  P.x+=P.vx*dt;P.z+=P.vz*dt;P.slip=Math.abs(side);
  /* vertical */
+ flyRail(P);
  const gh=groundH(P.x,P.z,P.y);
  if(P.y<=gh+.02&&P.vy<=(gh-P.y)/dt+.5){const nvy=Math.max(0,(gh-P.y)/dt);if(P.air>.45){const pts=Math.round(P.air*600);thud(12);P.hv-=2.2;P.shake=.5;buzz(35);flash('BIG AIR +'+pts);if(mode==='stunt')R.score+=pts;R.earn+=Math.round(pts/20)}P.y=gh;P.vy=Math.min(nvy,14);P.air=0}
  else{P.vy-=20*dt;P.y+=P.vy*dt;if(P.y<=gh){P.y=gh;P.hv+=clamp(P.vy*.12,-2,0);P.vy=0}if(P.y>.6)P.air+=dt}
