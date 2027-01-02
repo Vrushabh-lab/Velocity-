@@ -96,4 +96,5 @@ function hud(dt){
  mapC.clearRect(0,0,200,200);mapC.drawImage(mapBase,0,0);
  if(R.cps.length&&R.cp<R.cps.length){const p=at(R.cps[R.cp],0);dot(p.x,p.z,'#19e3ff',7)}
  traffic.forEach(a=>dot(a.x,a.z,'#999',3));rivals.forEach(a=>dot(a.x,a.z,'#ff7a00',5));cops.forEach(a=>dot(a.x,a.z,'#f33',6));
- const h=P1.h,px=MX-P1.x*MK,pz=MZ-P1.z*MK;mapC.fillStyle='#fff';mapC.beginPath();mapC.moveTo(px-Math.sin(h)*11,pz-Math.cos(h)*11);mapC.lineTo(px+Math.sin(h-.7)*8,pz+Math.cos(h-.7)*8);mapC.lineTo(px+Math.sin(h+.7)*8,pz+Math.cos(h+.7)*8);mapC.fill()}
+ if(PIN)dot(PIN.x,PIN.z,'#ffd23a',6);
+    const h=P1.h,px=MX-P1.x*MK,pz=MZ-P1.z*MK;mapC.fillStyle='#fff';mapC.beginPath();mapC.moveTo(px-Math.sin(h)*11,pz-Math.cos(h)*11);mapC.lineTo(px+Math.sin(h-.7)*8,pz+Math.cos(h-.7)*8);mapC.lineTo(px+Math.sin(h+.7)*8,pz+Math.cos(h+.7)*8);mapC.fill()}
