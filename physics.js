@@ -131,7 +131,8 @@ function physics(dt){
  /* vertical */
  flyRail(P);
  const gh=groundH(P.x,P.z,P.y);
- if(P.y<=gh+.02&&P.vy<=(gh-P.y)/dt+.5){const nvy=Math.max(0,(gh-P.y)/dt);if(P.air>.45){const pts=Math.round(P.air*600);thud(12);P.hv-=2.2;P.shake=.5;buzz(35);flash('BIG AIR +'+pts);if(mode==='stunt')R.score+=pts;R.earn+=Math.round(pts/20)}P.y=gh;P.vy=Math.min(nvy,14);P.air=0}
+ if(P.air<.1&&P.y-gh<1.2&&onSlope(P.x,P.z)){P.vy=clamp((gh-P.y)/dt,-14,14);P.y=gh;P.air=0}
+ else if(P.y<=gh+.02&&P.vy<=(gh-P.y)/dt+.5){const nvy=Math.max(0,(gh-P.y)/dt);if(P.air>.45){const pts=Math.round(P.air*600);thud(12);P.hv-=2.2;P.shake=.5;buzz(35);flash('BIG AIR +'+pts);if(mode==='stunt')R.score+=pts;R.earn+=Math.round(pts/20)}P.y=gh;P.vy=Math.min(nvy,14);P.air=0}
  else{P.vy-=20*dt;P.y+=P.vy*dt;if(P.y<=gh){P.y=gh;P.hv+=clamp(P.vy*.12,-2,0);P.vy=0}if(P.y>.6)P.air+=dt}
  /* world collisions */
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=solids.get(cellKey(P.x+a*40,P.z+b*40));if(l)for(const o of l)if(Math.abs(o.x-P.x)<o.r+4&&Math.abs(o.z-P.z)<o.r+4)hit(o,true)}

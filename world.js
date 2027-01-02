@@ -320,6 +320,8 @@ if(TOWN){const r=roads.find(r=>r.a==='r4'&&r.b==='r5'),Z0=-940,Z1=-700,X0=1190,X
  const quay=(ax,az,bx,bz)=>{beam(stone,V(ax,.5,az),V(bx,.5,bz),1.2);const n=Math.ceil(Math.hypot(bx-ax,bz-az)/2.5);for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;if(roadDist(x,z)>HW+1.5)solid(x,z,1)}};
  quay(X0,Z0,X0,Z1);for(const z of[Z0,Z1]){const p=near(z);quay(X0,z,p.x-e,z);quay(p.x+e,z,X1,z)}
  scene.add(new THREE.Mesh(merge(stone),mat(0x8d877a,{map:grainTex})),new THREE.Mesh(merge(red),mat(0xa8452c)))}
+/* hill and flyover are road, not jumps: a grounded car follows them down at any speed */
+const onSlope=(x,z)=>TOWN&&(hillH(x,z)>0||Math.abs(z-FLY.z)<FLY.w&&flyH(x)>0);
 function groundH(x,z,y){if(TOWN){const h=hillH(x,z);if(h>0&&h-y<1)return h}if(TOWN&&Math.abs(z-FLY.z)<FLY.w){const h=flyH(x);if(h>0&&h-y<1)return h}for(const r of ramps){const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>64)continue;const u=dx*Math.sin(r.h)+dz*Math.cos(r.h)+r.L/2,v=dx*Math.cos(r.h)-dz*Math.sin(r.h);if(u>=0&&u<=r.L&&Math.abs(v)<r.W/2){const h=r.H*u/r.L;if(h-y<1)return h}}return 0}
 
 /* Velocity City: downtown in the south and centre, docks in the east, open highway north, wooded hills west */

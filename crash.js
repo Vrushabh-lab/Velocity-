@@ -32,7 +32,8 @@ function track(a){const i=nearestAny(a.x,a.z),p=path[i],dx=a.x-p.x,dz=a.z-p.z;
 
 /* other cars obey the same ramps and obstacles as the player */
 function npcRamp(a,dt){let y=a.y||0,vy=a.vy||0;const g=groundH(a.x,a.z,y);
- if(y<=g+.02&&vy<=(g-y)/dt+.5){vy=Math.min(14,Math.max(0,(g-y)/dt));y=g}else{vy-=20*dt;y+=vy*dt;if(y<=g){y=g;vy=0}}
+ if(y-g<1.2&&onSlope(a.x,a.z)){vy=0;y=g}
+ else if(y<=g+.02&&vy<=(g-y)/dt+.5){vy=Math.min(14,Math.max(0,(g-y)/dt));y=g}else{vy-=20*dt;y+=vy*dt;if(y<=g){y=g;vy=0}}
  a.y=y;a.vy=vy;a.m.root.position.y=y}
 function npcSolids(a){if(a.y>2)return;
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=solids.get(cellKey(a.x+i*40,a.z+j*40));if(l)for(const o of l){if(Math.abs(o.x-a.x)>o.r+4||Math.abs(o.z-a.z)>o.r+4)continue;
